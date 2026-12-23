@@ -346,7 +346,7 @@
     if (id === 1) return iniciar(1);
     iniciar(id);
     cartaz('Comunidade ribeirinha', '', 'Jogar', null, 'Voltar às fases', () => fases(id));
-    $('cTexto').innerHTML = '<b>Mosquitos</b> da febre amarela voam direto para a escola: a linha amarela mostra por onde. Em algumas ondas falta <b>energia</b>, e a rede de frio cai pela metade. A <b>UBS fluvial</b> navega pelo rio, garante as torres dentro do círculo dela e as deixa mais rápidas: espalhe torres pelas duas margens.';
+    $('cTexto').innerHTML = '<b>Mosquitos</b> da febre amarela voam direto para a escola: a linha amarela mostra por onde. Em algumas ondas falta <b>energia</b>, e a rede de frio cai pela metade. A <b>UBS fluvial</b> navega pelo rio, vacina quem passa perto, garante as torres dentro do círculo dela e as deixa mais rápidas: espalhe torres pelas duas margens.';
   }
   function fim() {
     const n = R.estrelas(J), id = J.fase, prox = R.FASES[id + 1];

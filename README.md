@@ -20,7 +20,7 @@ Abra `index.html` no navegador. Não há instalação nem etapa de build.
 ## Fases
 
 1. **Bairro:** sarampo, gripe, pólio e boatos.
-2. **Comunidade ribeirinha:** mosquitos da febre amarela voam em linha reta até a escola, a energia cai em algumas ondas e a UBS fluvial navega sozinha, protegendo as torres por perto.
+2. **Comunidade ribeirinha:** mosquitos da febre amarela voam em linha reta até a escola, a energia cai em algumas ondas e a UBS fluvial navega sozinha, vacinando quem passa perto e protegendo as torres ao redor.
 3. **Escola, Fronteira e Metrópole:** planejadas.
 
 Atalhos: `1` a `5` escolhem torres, `espaço` chama a onda, `M` faz o mutirão, `P` pausa e `Esc` cancela.

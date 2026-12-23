@@ -64,7 +64,7 @@
       ]
     },
     2: {
-      nome: 'Comunidade ribeirinha', escola: 7, doses: 200,
+      nome: 'Comunidade ribeirinha', escola: 7,
       caminho: [[4, -1], [4, 1], [7, 1], [7, 3], [1, 3], [1, 7], [7, 7], [7, 8]],
       rio: [4, 5], // linhas de água; a rua cruza por uma ponte
       barco: { y: 4.5, min: 2.5, max: 7.6, alcance: 2.4 },
@@ -129,7 +129,7 @@
     return {
       fase: id, mods: { frio: m.gerador ? 1 : 0, espera: m.bicicleta ? 10 : 0, calada: m.radio ? 1 : 0 },
       barco: { x: 5, alvo: 5, pausa: 1, vira: 1 }, apagao: 0, inicio: 0,
-      doses: (FASES[id].doses || REGRAS.doses) + (m.estoque ? 40 : 0), criancas: REGRAS.criancas, cobertura: REGRAS.cobertura + (extras.bonus || 0),
+      doses: REGRAS.doses + (m.estoque ? 40 : 0), criancas: REGRAS.criancas, cobertura: REGRAS.cobertura + (extras.bonus || 0),
       onda: 0, emOnda: false, fim: null, tempo: 0, torres: [], inimigos: [], fila: [],
       resistencia: null, danoGripe: { sala: 0, familia: 0 }, escapou: 0, ondaPerfeita: true,
       mapa: 2, dona: { d: ext - 6, alvo: ext - 6, espera: 0, vira: 1 }, mutirao: 0, eventos: [], seq: 0
@@ -280,6 +280,15 @@
     if (h.andando && p.dx) h.vira = p.dx * Math.sign(falta);
   }
 
+  function atacarPerto(j, quem, pos, alcance, tipo, dt) {
+    quem.espera = (quem.espera || 0) - dt;
+    if (quem.espera > 0) return;
+    const alvo = j.inimigos.filter((e) => e.vida > 0 && e.y >= -0.5 && dist(e, pos) <= alcance).sort((a, b) => b.d - a.d)[0];
+    if (!alvo) return;
+    ferir(j, alvo, 11 + 3 * j.onda, 'dona'); quem.espera = 0.7;
+    j.eventos.push({ e: 'tiro', de: { x: pos.x, y: pos.y }, para: { x: alvo.x, y: alvo.y }, tipo });
+  }
+
   function passo(j, dt) {
     if (j.fim) return;
     j.tempo += dt;
@@ -287,7 +296,6 @@
     const h = j.dona, f = fase(j);
     rondar(j, dt);
     if (f.barco) navegar(j, dt);
-    h.espera -= dt;
 
     if (!j.emOnda) return;
     j.mutirao = Math.max(0, j.mutirao - dt);
@@ -318,13 +326,9 @@
       }
     }
 
-    if (h.espera <= 0) {
-      const perto = j.inimigos.filter((e) => e.vida > 0 && dist(e, h) <= 1.3).sort((a, b) => b.d - a.d)[0];
-      if (perto) {
-        ferir(j, perto, 11 + 3 * j.onda, 'dona'); h.espera = 0.7;
-        j.eventos.push({ e: 'tiro', de: { x: h.x, y: h.y }, para: { x: perto.x, y: perto.y }, tipo: 'dona' });
-      }
-    }
+    // Dona Dose e a UBS fluvial vacinam quem está perto, com o mesmo ataque fraco.
+    atacarPerto(j, h, h, 1.3, 'dona', dt);
+    if (f.barco) atacarPerto(j, j.barco, { x: j.barco.x, y: f.barco.y }, f.barco.alcance, 'ubs', dt);
 
     for (const t of j.torres) {
       t.calada -= dt; t.folga -= dt;
