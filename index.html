@@ -103,6 +103,19 @@ button.forte{background:var(--sol)}
   </div>
 </section>
 
+<style>
+/* Tutorial: o anel ilumina o alvo e escurece o resto, sem bloquear toques. */
+#anel{position:fixed;border:3px solid var(--sol);border-radius:14px;box-shadow:0 0 0 200vmax #2b1d3a99;pointer-events:none;z-index:2;animation:pulsa 1s infinite alternate}
+@keyframes pulsa{to{border-color:#fff}}
+#balao{position:fixed;z-index:2;width:min(350px,calc(100vw - 20px));background:var(--painel);border:3px solid var(--tinta);border-radius:18px;padding:10px 14px;font-size:16px}
+#balao p{margin:0 0 8px}
+#balao div{display:flex;align-items:center;gap:8px}
+#balao span{flex:1;font-size:14px}
+#tPular{background:none;border-color:transparent;text-decoration:underline;font-size:14px}
+</style>
+<div id="anel" hidden></div>
+<div id="balao" role="status" hidden><p id="tTexto"></p><div><span id="tConta"></span><button id="tPular">Pular tutorial</button><button id="tOk" class="forte">Entendi</button></div></div>
+
 <div id="cartaz"><div>
   <canvas id="capa" width="720" height="380"></canvas>
   <h1 id="cTitulo">Defesa do bairro</h1>

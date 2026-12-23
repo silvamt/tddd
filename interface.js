@@ -38,6 +38,51 @@
   }
   addEventListener('pointerdown', () => { try { audio = audio || new AudioContext(); audio.resume(); } catch (e) { /* sem áudio */ } });
 
+  // ---------- Tutorial ----------
+  const CHAVE_TUT = 'defesa-do-bairro-tutorial';
+  const jaViu = () => { try { return !!localStorage.getItem(CHAVE_TUT); } catch (e) { return false; } };
+  const casaTut = [2, 2]; // terreno sugerido, na primeira curva
+  let tut = null; // passo atual, ou null fora do tutorial
+  let congelado = false; // o jogo espera enquanto um balão é lido no meio da onda
+  const caixa = (sel) => () => document.querySelector(sel).getBoundingClientRect();
+  const casa = (f) => () => { const [x, y] = f(), r = $('mapa').getBoundingClientRect(), b = $('mapa').clientLeft, l = $('mapa').clientWidth / R.COLS; return new DOMRect(r.left + b + x * l, r.top + b + y * l, l, l); };
+  const perto = () => { const p = R.ponto(J.dona.d); return J.inimigos.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) <= R.REGRAS.mutiraoAlcance).length; };
+  const melhorou = () => J.torres.some((t) => t.nivel > 0);
+  // quando: hora de mostrar. feito: avança. desiste: não faz mais sentido. volta: a pessoa desfez o passo anterior.
+  const PASSOS = [
+    { txt: '<b>Defenda a escola.</b> Os inimigos entram pelo alto e seguem a rua. Se um deles chega à escola, crianças adoecem. Você não luta: constrói torres ao lado da rua, e elas atacam sozinhas.', alvo: caixa('#mapa'), rota: true },
+    { txt: 'Comece pela torre mais simples: toque em <b>Sala de vacina</b>. O número embaixo é o preço em doses.', alvo: caixa('[data-t=sala]'), feito: () => compra === 'sala' || J.torres.length },
+    { txt: 'Agora toque no <b>terreno iluminado</b>. Perto das curvas, a torre alcança os inimigos por mais tempo.', alvo: casa(() => casaTut), feito: () => J.torres.length, volta: () => compra !== 'sala' },
+    { txt: 'Tudo pronto. <b>Chame a primeira onda</b>: a próxima só vem quando você quiser.', alvo: caixa('#onda'), feito: () => J.emOnda, onda: true },
+    { txt: 'Cada inimigo vencido rende <b>doses</b>, a moeda do jogo. Use-as para construir e melhorar torres.', alvo: caixa('#placar div:nth-child(1)'), quando: () => !J.emOnda || J.fila.length + J.inimigos.length < 8 },
+    { txt: 'Dona Dose ronda as ruas e está perto de um grupo. Aperte <b>Mutirão</b> para atingir todos dentro do círculo.', alvo: caixa('#mutirao'), quando: () => R.mutiraoPronto(J) && perto() >= 2, feito: () => J.mutirao > 0, desiste: () => !J.emOnda },
+    { txt: 'Onda vencida! Entre as ondas, reforce a defesa. <b>Toque na sua torre.</b>', alvo: casa(() => [J.torres[0].x, J.torres[0].y]), quando: () => !J.emOnda, feito: () => foco, desiste: () => !J.torres.length },
+    { txt: 'Toque em <b>Melhorar</b> para aumentar o dano e o alcance.', alvo: caixa('[data-a=melhorar]'), feito: melhorou, desiste: () => !J.torres.length || (foco && J.doses < R.custoMelhoria(foco)), volta: () => !foco },
+    { txt: 'Esta é a <b>cobertura vacinal</b>. Ela sobe a cada onda vencida. A partir de 65%, as doenças chegam mais fracas. Abaixo de 45%, a pólio volta.', alvo: caixa('#cob') },
+    { txt: 'Torres que guardam vacinas ocupam a <b>rede de frio</b>. Quando ela encher, construa uma UBS, que também produz doses.', alvo: caixa('#placar div:nth-child(3)') },
+    { txt: 'Na onda 4 chegam os <b>boatos</b>, que calam as torres por alguns segundos. Tenha um <b>carro de som</b> até lá. Bom jogo!', alvo: caixa('[data-t=som]'), limpa: true, ok: 'Jogar' }
+  ];
+  function fecharTutorial() { tut = null; congelado = false; $('anel').hidden = $('balao').hidden = true; try { localStorage.setItem(CHAVE_TUT, '1'); } catch (e) { /* sem armazenamento */ } }
+  function avancar() { tut++; if (tut >= PASSOS.length) fecharTutorial(); else if (PASSOS[tut].limpa) foco = null; painel(); }
+  function tutorial() {
+    if (tut === null || aberto) return;
+    for (let p; (p = PASSOS[tut]) && ((p.feito && p.feito()) || (p.desiste && p.desiste()));) { avancar(); if (tut === null) return; }
+    if (PASSOS[tut].volta && PASSOS[tut].volta()) tut--;
+    const p = PASSOS[tut], mostra = !p.quando || p.quando() || (congelado && $('balao').dataset.p === String(tut));
+    congelado = mostra && J.emOnda;
+    const ba = $('balao'), an = $('anel');
+    an.hidden = ba.hidden = !mostra; if (!mostra) return;
+    if (ba.dataset.p !== String(tut)) { ba.dataset.p = tut; $('tTexto').innerHTML = p.txt; $('tConta').textContent = `${tut + 1} de ${PASSOS.length}`; $('tOk').hidden = !!p.feito; $('tOk').textContent = p.ok || 'Entendi'; }
+    const r = p.alvo(), f = 5, h = ba.offsetHeight, w = ba.offsetWidth;
+    Object.assign(an.style, { left: r.left - f + 'px', top: r.top - f + 'px', width: r.width + 2 * f + 'px', height: r.height + 2 * f + 'px' });
+    const abaixo = r.bottom + 14 + h <= innerHeight - 6, acima = r.top - 14 - h >= 6;
+    const topo = abaixo && r.top < innerHeight / 2 ? r.bottom + 14 : acima ? r.top - 14 - h : innerHeight - h - 8;
+    ba.style.top = topo + 'px'; ba.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2)) + 'px';
+  }
+  const ensinar = () => { recomecar(); tut = 0; vel = 1; $('vel').textContent = '1×'; $('balao').dataset.p = ''; };
+  $('tOk').onclick = () => { avancar(); tutorial(); };
+  $('tPular').onclick = () => { fecharTutorial(); painel(); };
+
   // ---------- Mapa ----------
   const tela = $('mapa'), g = tela.getContext('2d'), base = document.createElement('canvas');
   const W = R.COLS * T, H = R.LINS * T;
@@ -67,6 +112,9 @@
       const r = R.TORRES[foco.tipo].alcance[foco.nivel];
       if (r) { g.beginPath(); g.arc(px(foco.x), px(foco.y), r * T, 0, 7); g.fillStyle = 'rgba(255,255,255,.22)'; g.fill(); g.setLineDash([6, 5]); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.setLineDash([]); }
       g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.roundRect(foco.x * T + 1, foco.y * T + 1, 38, 38, 8); g.stroke();
+    }
+    if (tut !== null && PASSOS[tut].rota) for (let d = (relogio * 1.6) % 1.5; d < R.EXTENSAO; d += 1.5) { // setas da entrada até a escola
+      const p = R.ponto(d); g.save(); g.translate(px(p.x), px(p.y)); g.rotate(Math.atan2(p.dy, p.dx)); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#ffc233'; g.beginPath(); g.moveTo(-4, -7); g.lineTo(4, 0); g.lineTo(-4, 7); g.stroke(); g.restore();
     }
     const h = J.dona, ph = R.ponto(h.d);
     if (R.mutiraoPronto(J)) { // Área que o mutirão alcança, quando está pronto
@@ -130,7 +178,7 @@
       case 'mutirao': novo(.7); bip('mutirao', [523, 659, 784, 1047], 'triangle', .08); break;
       case 'ondaVencida': {
         const mut = ev.mutou ? `A gripe mutou e resiste mais à ${R.TORRES[ev.mutou].nome.toLowerCase()}. ` : '';
-        if (!J.fim) faixa(ev.perfeita ? 'Onda perfeita!' : 'Onda vencida!', `+${ev.ganhoCob}% de cobertura, +${ev.ganhoDoses} doses. ${mut}<br><i>${FATOS[(J.onda - 1) % FATOS.length]}</i>`, 7);
+        if (!J.fim && tut === null) faixa(ev.perfeita ? 'Onda perfeita!' : 'Onda vencida!', `+${ev.ganhoCob}% de cobertura, +${ev.ganhoDoses} doses. ${mut}<br><i>${FATOS[(J.onda - 1) % FATOS.length]}</i>`, 7);
         bip('venceu', [523, 659, 784], 'triangle', .07, .1); guardar(); break;
       }
       case 'vitoria': case 'derrota': guardar(); fim(); break;
@@ -170,6 +218,7 @@
     return `<div><b>Próxima onda:</b> ${Object.entries(soma).map(([t, n]) => `${n} ${plural[t]}`).join(', ')}. ` +
       (R.reintroducao(J) ? '<b>Cobertura baixa: a pólio voltou.</b>' : im ? `Imunidade coletiva: doenças ${im * 100}% mais fracas.` : 'Com 65% de cobertura, as doenças enfraquecem.') + '</div>';
   }
+  const podeChamar = () => tut === null || !!PASSOS[tut].onda;
   function painel() {
     R.atualizarFrio(J);
     $('doses').textContent = J.doses; $('criancas').textContent = J.criancas; $('criancas').parentNode.classList.toggle('alerta', J.criancas <= 6);
@@ -180,7 +229,7 @@
     const ac = textoAcoes(); if (ac !== acoesAtual) { acoesAtual = ac; $('acoes').innerHTML = ac; }
     $('acoes').classList.toggle('fora', !foco); loja.classList.toggle('fora', !!foco);
     const o = $('onda'), rot = J.emOnda ? `Onda ${J.onda + 1} em curso` : `Chamar onda ${Math.min(J.onda + 1, R.ONDAS.length)}`;
-    if (o.textContent !== rot) o.textContent = rot; o.disabled = J.emOnda || !!J.fim;
+    if (o.textContent !== rot) o.textContent = rot; o.disabled = J.emOnda || !!J.fim || !podeChamar();
     const m = $('mutirao'), carga = Math.round(100 * (1 - J.mutirao / R.REGRAS.mutiraoEspera));
     m.style.setProperty('--c', carga + '%'); m.disabled = !R.mutiraoPronto(J) || pausado;
   }
@@ -206,7 +255,7 @@
     painel();
   });
 
-  const chamar = () => { if (!pausado && !aberto && R.iniciarOnda(J)) { compra = null; $('faixa').classList.remove('on'); bip('onda', [392, 392, 523], 'square', .04, .12); painel(); } };
+  const chamar = () => { if (podeChamar() && !pausado && !aberto && R.iniciarOnda(J)) { compra = null; $('faixa').classList.remove('on'); bip('onda', [392, 392, 523], 'square', .04, .12); painel(); } };
   const pausar = (v = !pausado) => { pausado = v; $('icoPausa').setAttribute('d', v ? 'M4 2l12 7-12 7z' : 'M3 2h4v14H3zM11 2h4v14h-4z'); $('pausa').setAttribute('aria-label', v ? 'Continuar' : 'Pausar'); if (v) faixa('Pausado', 'Você ainda pode construir.', 2); };
   $('onda').onclick = chamar;
   $('mutirao').onclick = () => R.mutirao(J);
@@ -240,37 +289,40 @@
   function cartaz(titulo, texto, principal, acao, segundo, acao2, estrelas) {
     aberto = true; $('cartaz').hidden = false; $('cTitulo').textContent = titulo; if (texto) $('cTexto').textContent = texto;
     $('cPrincipal').textContent = principal; $('cSegundo').hidden = !segundo; $('cSegundo').textContent = segundo || '';
-    const fechar = (f) => () => { f && f(); aberto = false; $('cartaz').hidden = true; painel(); };
+    const fechar = (f) => () => { aberto = false; $('cartaz').hidden = true; f && f(); painel(); tutorial(); };
     $('cPrincipal').onclick = fechar(acao); $('cSegundo').onclick = fechar(acao2); capa(estrelas);
   }
   const recomecar = () => { J = R.novoJogo(); compra = foco = null; efeitos = []; pausar(false); guardar(); };
+  const ABERTURA = $('cTexto').textContent;
+  const abrir = () => jaViu() ? cartaz('Defesa do bairro', ABERTURA, 'Jogar', recomecar, 'Ver tutorial', ensinar)
+    : cartaz('Defesa do bairro', ABERTURA, 'Aprender jogando', ensinar, 'Já sei jogar', recomecar);
   function fim() {
     const n = R.estrelas(J);
     if (J.fim === 'vitoria') {
       bip('fim', [523, 659, 784, 1047, 1319], 'triangle', .08, .13);
-      cartaz(n === 3 ? 'Bairro imunizado!' : 'Escola protegida!', `Cobertura final de ${J.cobertura}% e ${J.criancas} de ${R.REGRAS.criancas} crianças protegidas. ` + (n === 3 ? 'Você passou da meta de 95%.' : `Alcance ${n === 2 ? 95 : 80}% de cobertura para ganhar mais uma estrela.`), 'Jogar de novo', recomecar, null, null, n);
-    } else cartaz('A escola fechou', `O surto venceu na onda ${J.onda + 1}. ` + (J.torres.some((t) => t.tipo === 'som') ? 'Melhore as torres perto das curvas e guarde o mutirão para os grupos grandes.' : 'Tente um carro de som: ele derruba boatos e protege as outras torres.'), 'Tentar de novo', recomecar, null, null, 0);
+      cartaz(n === 3 ? 'Bairro imunizado!' : 'Escola protegida!', `Cobertura final de ${J.cobertura}% e ${J.criancas} de ${R.REGRAS.criancas} crianças protegidas. ` + (n === 3 ? 'Você passou da meta de 95%.' : `Alcance ${n === 2 ? 95 : 80}% de cobertura para ganhar mais uma estrela.`), 'Jogar de novo', recomecar, 'Ver tutorial', ensinar, n);
+    } else cartaz('A escola fechou', `O surto venceu na onda ${J.onda + 1}. ` + (J.torres.some((t) => t.tipo === 'som') ? 'Melhore as torres perto das curvas e guarde o mutirão para os grupos grandes.' : 'Tente um carro de som: ele derruba boatos e protege as outras torres.'), 'Tentar de novo', recomecar, 'Ver tutorial', ensinar, 0);
   }
 
   // ---------- Laço principal ----------
   let antes = 0, conta = 0;
   function quadro(agora) {
     const dt = Math.min(.1, (agora - antes) / 1000 || 0); antes = agora; relogio += dt;
-    if (!pausado && !aberto) { let resta = dt * vel; while (resta > 0) { const p = Math.min(resta, 1 / 60); R.passo(J, p); resta -= p; } }
+    if (!pausado && !aberto && !congelado) { let resta = dt * vel; while (resta > 0) { const p = Math.min(resta, 1 / 60); R.passo(J, p); resta -= p; } }
     const evs = J.eventos; J.eventos = []; evs.forEach(tratar);
     if (!pausado) { efeitos.forEach((f) => { f.t += dt * Math.min(vel, 2); }); efeitos = efeitos.filter((f) => f.t < f.dur); }
     tremor = Math.max(0, tremor - dt);
     if (foco && !J.torres.includes(foco)) foco = null;
-    if (conta++ % 6 === 0) painel();
+    if (conta++ % 6 === 0) { painel(); tutorial(); }
     desenhar(); requestAnimationFrame(quadro);
   }
 
   function comecar(dados) {
     if (dados && dados.J) { J = R.converter(dados.J); J.eventos = []; }
     const s = !dados?.J && salva();
-    if (s) cartaz('Defesa do bairro', '', `Continuar na onda ${s.onda + 1}`, () => { J = s; }, 'Começar de novo', recomecar);
+    if (s) cartaz('Defesa do bairro', '', `Continuar na onda ${s.onda + 1}`, () => { J = s; }, 'Começar de novo', abrir);
     else if (dados?.J && !J.fim) { aberto = false; $('cartaz').hidden = true; pausar(true); }
-    else cartaz('Defesa do bairro', '', 'Jogar');
+    else abrir();
     ajustar(); painel(); requestAnimationFrame(quadro);
   }
   const hot = window.claude?.hot;

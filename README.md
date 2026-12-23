@@ -4,6 +4,8 @@ Tower defense sobre vacinação, em português, para jogar no navegador (celular
 
 ## Como jogar
 
+Na primeira vez, o jogo oferece um tutorial de um minuto que guia a primeira onda. Depois, ele fica disponível na abertura e no fim da partida.
+
 Abra `index.html` no navegador. Não há instalação nem etapa de build.
 
 - Escolha uma torre e toque num terreno claro para construir. Toque numa torre para melhorar, desligar ou vender.
