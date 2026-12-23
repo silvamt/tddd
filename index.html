@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Defesa do bairro</title>
+<meta name="claude:search" content="Jogo de tower defense sobre vacinação, em português. A jogadora constrói salas de vacina, UBS e outras torres num bairro brasileiro ilustrado e impede que sarampo, gripe, pólio e boatos cheguem à escola, com a ajuda de uma capivara agente de saúde. Dez ondas, funciona no celular.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* Paleta única (fachadas do bairro), igual nos temas claro e escuro. */
+:root{color-scheme:light;--tinta:#2b1d3a;--fundo:#4b2a6b;--painel:#fff1d6;--sol:#ffc233;--coral:#ff5a5f;--mar:#19a7a0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:500 16px/1.3 "Baloo 2","Trebuchet MS",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;font-weight:700;color:inherit;border:2px solid var(--tinta);border-radius:12px;background:#fff;min-height:44px;padding:4px 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #2f86e0;outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+button.forte{background:var(--sol)}
+[hidden]{display:none!important}
+#jogo{height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="jogo">
+
+<style>
+#placar{display:grid;grid-template-columns:repeat(4,auto) 44px;justify-content:space-between;align-items:center;gap:4px 8px;padding:6px 12px;color:#fff}
+#placar div{line-height:1.05;font-size:13px}
+#placar b{display:block;font-size:20px;font-weight:800}
+#placar .alerta{color:#ffb3b5}
+#som{padding:0;background:none;color:#fff;border-color:#fff9}
+#som svg{display:block;margin:auto}
+#som[aria-pressed=false] .ondas{display:none}
+#cob{grid-column:1/-1;height:16px;border-radius:9px;background:#2b1d3a;position:relative;overflow:hidden}
+#cob i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff5a5f,#ffc233 65%,#3ec47a 90%);background-size:var(--larg,300px) 100%;transition:width .5s}
+#cob u{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
+</style>
+<header id="placar">
+  <div><b id="doses">0</b>doses</div>
+  <div><b id="criancas">20</b>crianças</div>
+  <div><b id="frio">0/4</b>rede de frio</div>
+  <div><b id="cobTxt">50%</b><span id="imune">cobertura</span></div>
+  <button id="som" aria-label="Som" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v6h4l5 4V4L7 8z"/><path class="ondas" d="M15 8q2 3 0 6M18 5q4 6 0 12"/></svg></button>
+  <div id="cob" role="img" aria-label="Cobertura vacinal"><i></i><u style="left:65%"></u><u style="left:80%"></u><u style="left:90%"></u></div>
+</header>
+
+<style>
+#palco{position:relative;display:grid;place-items:center;overflow:hidden}
+#mapa{display:block;border:3px solid var(--tinta);border-radius:14px;touch-action:manipulation;cursor:pointer}
+#faixa{position:absolute;left:50%;top:14px;transform:translate(-50%,-140%);background:var(--painel);border:2px solid var(--tinta);border-radius:14px;padding:8px 14px;width:min(330px,92%);text-align:center;opacity:0;transition:transform .3s,opacity .3s;pointer-events:none;font-size:15px}
+#faixa.on{transform:translate(-50%,0);opacity:1}
+#faixa b{display:block;font-size:19px;line-height:1.1}
+#cartaz{position:absolute;inset:0;display:grid;place-items:center;background:#2b1d3acc;padding:10px;overflow:auto;z-index:3}
+#cartaz>div{background:var(--painel);border:3px solid var(--tinta);border-radius:20px;padding:12px 18px 16px;width:min(400px,100%);text-align:center}
+#cartaz canvas{width:100%;height:auto;max-height:26dvh;object-fit:contain;display:block}
+#cartaz h1{font-size:34px;line-height:1.05;font-weight:800;margin:4px 0}
+#cartaz p{margin:6px 0 12px}
+#cartaz button{width:100%;margin-top:8px}
+</style>
+<section id="palco">
+  <canvas id="mapa" aria-label="Mapa do bairro"></canvas>
+  <div id="faixa" role="status"></div>
+</section>
+
+<style>
+#painel{background:var(--painel);border-top:3px solid var(--tinta);padding:8px 10px max(8px,env(safe-area-inset-bottom));display:grid;gap:8px}
+#loja{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#loja button{padding:2px 1px 4px;line-height:1.05;font-size:13px;min-height:78px;display:grid;justify-items:center;align-content:space-between}
+#loja canvas{width:44px;height:44px}
+#loja b{font-size:15px;font-weight:800}
+#loja button[aria-pressed=true]{background:var(--sol);box-shadow:inset 0 0 0 2px var(--tinta)}
+#loja button.caro{opacity:.5}
+#info{min-height:58px;display:grid;align-content:center;font-size:15px;line-height:1.25}
+#info b{font-weight:800}
+/* Loja e ações da torre ocupam o mesmo lugar, para o mapa não mudar de tamanho. */
+#troca{display:grid}#troca>*{grid-area:1/1}
+#acoes{display:flex;gap:6px}
+#acoes button{flex:1;padding:2px 6px;line-height:1.15}
+#troca .fora{visibility:hidden}
+#comandos{display:grid;grid-template-columns:1.5fr 1.25fr 52px 52px;gap:6px}
+#mutirao{background:linear-gradient(90deg,#ff8a3d var(--c,0%),#fff var(--c,0%))}
+#comandos button{padding:4px;line-height:1.1}
+@media (min-width:820px){
+  #jogo{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 380px}
+  #placar{grid-column:1;padding:12px 24px 6px}
+  #placar b{font-size:26px}#placar div{font-size:15px}
+  #palco{grid-column:1;grid-row:2}
+  #painel{grid-column:2;grid-row:1/3;border-top:0;border-left:3px solid var(--tinta);padding:20px;align-content:center;gap:16px}
+  #loja{grid-template-columns:repeat(3,minmax(0,1fr))}#loja button{min-height:104px;font-size:15px}#loja canvas{width:60px;height:60px}
+  #info{min-height:92px;font-size:17px}#acoes{align-self:start}#acoes button{min-height:64px}
+}
+@media (max-height:640px) and (max-width:819px){#loja canvas{width:32px;height:32px}#loja button{min-height:62px}#info{min-height:54px;font-size:14px}}
+</style>
+<section id="painel">
+  <div id="info" aria-live="polite"></div>
+  <div id="troca"><div id="loja"></div><div id="acoes" class="fora"></div></div>
+  <div id="comandos">
+    <button id="onda" class="forte">Chamar onda 1</button>
+    <button id="mutirao" disabled>Mutirão</button>
+    <button id="vel" aria-label="Velocidade">1×</button>
+    <button id="pausa" aria-label="Pausar"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path id="icoPausa" d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button>
+  </div>
+</section>
+
+<div id="cartaz"><div>
+  <canvas id="capa" width="720" height="380"></canvas>
+  <h1 id="cTitulo">Defesa do bairro</h1>
+  <p id="cTexto">Sarampo, gripe, pólio e boatos querem chegar à escola. Construa torres nos terrenos verdes e toque na rua para mover Dona Dose, a capivara agente de saúde.</p>
+  <button id="cPrincipal" class="forte">Jogar</button>
+  <button id="cSegundo" hidden>Começar de novo</button>
+</div></div>
+
+</main>
+<script src="regras.js"></script>
+<script src="desenho.js"></script>
+<script src="interface.js"></script>
+</body>
+</html>
