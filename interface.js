@@ -28,8 +28,8 @@
     ]
   };
 
-  let J = R.novoJogo(), F = R.fase(J), barcoX = null;
-  const usar = (j) => { J = j; F = R.fase(J); barcoX = null; compra = foco = null; efeitos = []; ajustar(); };
+  let J = R.novoJogo(), F = R.fase(J);
+  const usar = (j) => { J = j; F = R.fase(J); compra = foco = null; efeitos = []; ajustar(); };
   let compra = null, foco = null, vel = 1, pausado = false, aberto = true, somLigado = true, relogio = 0;
   let efeitos = [], tremor = 0, infoAtual = '', acoesAtual = '';
   const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -135,11 +135,10 @@
       g.setLineDash([3, 6]); g.lineWidth = 2; g.strokeStyle = '#ffc233'; g.beginPath(); g.arc(px(ph.x), px(ph.y), R.REGRAS.mutiraoAlcance * T, 0, 7); g.stroke(); g.setLineDash([]);
     }
 
-    if (F.cais) {
-      const [cx, cy] = F.cais[J.barco]; barcoX = barcoX === null ? cx : barcoX + (cx - barcoX) * .08;
-      if (!J.emOnda) F.cais.forEach(([x, y], i) => { if (i !== J.barco) { g.setLineDash([5, 5]); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(px(x), px(y) + 4, 26, 11, 0, 0, 7); g.stroke(); g.setLineDash([]); } });
-      g.beginPath(); g.arc(px(barcoX), px(cy), F.barcoAlcance * T, 0, 7); g.fillStyle = 'rgba(123,223,242,.13)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
-      D.barco(g, px(barcoX), px(cy), relogio);
+    if (F.barco) {
+      const bx = px(J.barco.x), by = px(F.barco.y);
+      g.beginPath(); g.arc(bx, by, F.barco.alcance * T, 0, 7); g.fillStyle = 'rgba(123,223,242,.13)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+      D.barco(g, bx, by, relogio, J.barco.vira);
     }
     if (!J.emOnda && !J.fim && F.voos) for (const o of new Set(R.composicao(J).filter((c) => c[0] === 'febre').map((c) => c[4] || 0))) { // por onde os mosquitos virão
       const [x, y] = F.voos[o], [fx, fy] = F.caminho[F.caminho.length - 1];
@@ -169,7 +168,7 @@
     itens.sort((a, b) => a[0] - b[0]).forEach((i) => i[1]());
 
     if (J.apagao > 0) { // sem energia: só o entorno da UBS fluvial fica claro
-      const [cx, cy] = F.cais[J.barco]; g.fillStyle = 'rgba(25,14,45,.5)'; g.beginPath(); g.rect(-20, -20, W + 40, H + 40); g.moveTo(px(cx) + F.barcoAlcance * T, px(cy)); g.arc(px(cx), px(cy), F.barcoAlcance * T, 0, Math.PI * 2, true); g.fill();
+      const cx = J.barco.x, cy = F.barco.y; g.fillStyle = 'rgba(25,14,45,.5)'; g.beginPath(); g.rect(-20, -20, W + 40, H + 40); g.moveTo(px(cx) + F.barco.alcance * T, px(cy)); g.arc(px(cx), px(cy), F.barco.alcance * T, 0, Math.PI * 2, true); g.fill();
     }
     for (const f of efeitos) {
       const k = f.t / f.dur;
@@ -246,7 +245,7 @@
     const soma = {}; for (const [t, n] of R.composicao(J)) soma[t] = (soma[t] || 0) + n;
     const im = R.imunidade(J.cobertura);
     return `<div><b>Próxima onda:</b> ${Object.entries(soma).map(([t, n]) => `${n} ${plural[t]}`).join(', ')}. ` +
-      (R.haveraApagao(J) !== undefined ? '<b>Vai faltar energia:</b> toque num cais para mover a UBS fluvial.' : R.reintroducao(J) ? '<b>Cobertura baixa: a pólio voltou.</b>' : im ? `Imunidade coletiva: doenças ${im * 100}% mais fracas.` : 'Com 65% de cobertura, as doenças enfraquecem.') + '</div>';
+      (R.haveraApagao(J) !== undefined ? '<b>Vai faltar energia:</b> reforce as margens do rio.' : R.reintroducao(J) ? '<b>Cobertura baixa: a pólio voltou.</b>' : im ? `Imunidade coletiva: doenças ${im * 100}% mais fracas.` : 'Com 65% de cobertura, as doenças enfraquecem.') + '</div>';
   }
   const podeChamar = () => tut === null || !!PASSOS[tut].onda;
   function painel() {
@@ -277,12 +276,6 @@
     const r = tela.getBoundingClientRect(), b = tela.clientLeft;
     const x = Math.floor((ev.clientX - r.left - b) / tela.clientWidth * R.COLS), y = Math.floor((ev.clientY - r.top - b) / tela.clientHeight * R.LINS);
     const t = J.torres.find((q) => q.x === x && q.y === y);
-    if (F.rio && F.rio.includes(y) && !((x + ',' + y) in F.naRua)) {
-      const fx = (ev.clientX - r.left - b) / tela.clientWidth * R.COLS - .5, i = F.cais.reduce((m, c, k) => Math.abs(c[0] - fx) < Math.abs(F.cais[m][0] - fx) ? k : m, 0);
-      if (R.moverBarco(J, i)) { bip('barco', [196, 262], 'triangle', .07, .12); guardar(); }
-      else if (J.emOnda) faixa('A UBS fluvial está atendendo', 'Ela só muda de cais entre as ondas.', 2.5);
-      return painel();
-    }
     if (t) { foco = foco === t ? null : t; compra = null; }
     else if (compra && R.podeConstruir(J, x, y)) {
       if (R.construir(J, compra, x, y)) { bip('construir', [330, 494]); compra = null; if (!J.emOnda) guardar(); }
@@ -353,7 +346,7 @@
     if (id === 1) return iniciar(1);
     iniciar(id);
     cartaz('Comunidade ribeirinha', '', 'Jogar', null, 'Voltar às fases', () => fases(id));
-    $('cTexto').innerHTML = '<b>Mosquitos</b> da febre amarela voam direto para a escola: a linha amarela mostra por onde. Em algumas ondas falta <b>energia</b>, e a rede de frio cai pela metade. A <b>UBS fluvial</b> garante as torres dentro do círculo dela e as deixa mais rápidas. Entre as ondas, toque no rio para mudá-la de cais.';
+    $('cTexto').innerHTML = '<b>Mosquitos</b> da febre amarela voam direto para a escola: a linha amarela mostra por onde. Em algumas ondas falta <b>energia</b>, e a rede de frio cai pela metade. A <b>UBS fluvial</b> navega pelo rio, garante as torres dentro do círculo dela e as deixa mais rápidas: espalhe torres pelas duas margens.';
   }
   function fim() {
     const n = R.estrelas(J), id = J.fase, prox = R.FASES[id + 1];

@@ -67,7 +67,7 @@
       nome: 'Comunidade ribeirinha', escola: 7, doses: 200,
       caminho: [[4, -1], [4, 1], [7, 1], [7, 3], [1, 3], [1, 7], [7, 7], [7, 8]],
       rio: [4, 5], // linhas de água; a rua cruza por uma ponte
-      cais: [[2.5, 4.5], [5, 4.5], [7.5, 4.5]], barcoAlcance: 2.4,
+      barco: { y: 4.5, min: 2.5, max: 7.6, alcance: 2.4 },
       enfeites: {
         '1,0': 'palafita', '6,0': 'arvore', '8,1': 'palafita', '2,1': 'arvore', '0,3': 'arvore', '5,2': 'palafita',
         '8,6': 'arvore', '3,8': 'palafita', '0,8': 'arvore', '6,8': 'escola', '7,8': 'escola', '8,8': 'escola'
@@ -128,7 +128,7 @@
     const m = extras.melhorias || {}, ext = FASES[id].extensao;
     return {
       fase: id, mods: { frio: m.gerador ? 1 : 0, espera: m.bicicleta ? 10 : 0, calada: m.radio ? 1 : 0 },
-      barco: 0, apagao: 0, inicio: 0,
+      barco: { x: 5, alvo: 5, pausa: 1, vira: 1 }, apagao: 0, inicio: 0,
       doses: (FASES[id].doses || REGRAS.doses) + (m.estoque ? 40 : 0), criancas: REGRAS.criancas, cobertura: REGRAS.cobertura + (extras.bonus || 0),
       onda: 0, emOnda: false, fim: null, tempo: 0, torres: [], inimigos: [], fila: [],
       resistencia: null, danoGripe: { sala: 0, familia: 0 }, escapou: 0, ondaPerfeita: true,
@@ -153,12 +153,14 @@
   // A UBS fluvial protege as torres por perto das quedas de energia e as deixa mais rápidas.
   function pertoDoBarco(j, t) {
     const f = fase(j);
-    return !!f.cais && Math.hypot(t.x - f.cais[j.barco][0], t.y - f.cais[j.barco][1]) <= f.barcoAlcance;
+    return !!f.barco && Math.hypot(t.x - j.barco.x, t.y - f.barco.y) <= f.barco.alcance;
   }
-  function moverBarco(j, i) {
-    if (j.emOnda || j.fim || !fase(j).cais || i === j.barco) return false;
-    j.barco = i; atualizarFrio(j);
-    return true;
+  // A UBS fluvial navega sozinha pelo rio, parando de vez em quando.
+  function navegar(j, dt) {
+    const r = fase(j).barco, b = j.barco, falta = b.alvo - b.x;
+    if (Math.abs(falta) > 0.01) { b.x += Math.sign(falta) * Math.min(Math.abs(falta), 0.6 * dt); b.vira = Math.sign(falta); }
+    else if ((b.pausa -= dt) <= 0) { b.alvo = r.min + Math.random() * (r.max - r.min); b.pausa = 1 + Math.random() * 2; }
+    if (j.apagao > 0) atualizarFrio(j); // as torres protegidas mudam enquanto ela se move
   }
   const haveraApagao = (j) => (fase(j).apagoes || {})[j.onda];
 
@@ -284,6 +286,7 @@
 
     const h = j.dona, f = fase(j);
     rondar(j, dt);
+    if (f.barco) navegar(j, dt);
     h.espera -= dt;
 
     if (!j.emOnda) return;
@@ -373,7 +376,7 @@
 
   // Partidas salvas no mapa antigo (9 x 12): devolve as doses das torres, que não cabem no novo.
   function converter(j) {
-    j.fase = j.fase || 1; j.mods = j.mods || { frio: 0, espera: 0, calada: 0 }; j.barco = j.barco || 0; j.apagao = j.apagao || 0; j.inicio = j.inicio || 0;
+    j.fase = j.fase || 1; j.mods = j.mods || { frio: 0, espera: 0, calada: 0 }; j.barco = j.barco && j.barco.x ? j.barco : { x: 5, alvo: 5, pausa: 1, vira: 1 }; j.apagao = j.apagao || 0; j.inicio = j.inicio || 0;
     if (j.mapa === 2) return j;
     j.doses += j.torres.reduce((s, t) => s + t.gasto, 0);
     Object.assign(j, { mapa: 2, torres: [], inimigos: [], fila: [], emOnda: false, dona: novoJogo().dona });
@@ -386,7 +389,7 @@
   const api = {
     COLS, LINS, FASES, TORRES, INIMIGOS, REGRAS, MELHORIAS, fase, novoJogo, imunidade, reintroducao, composicao, atualizarFrio,
     podeConstruir, construir, custoMelhoria, melhorar, valorVenda, vender, alternar, iniciarOnda, mutirao, mutiraoPronto, esperaMutirao,
-    moverBarco, pertoDoBarco, haveraApagao, passo, estrelas, converter
+    pertoDoBarco, haveraApagao, passo, estrelas, converter
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Regras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

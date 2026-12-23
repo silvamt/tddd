@@ -10,13 +10,10 @@ const ESTRATEGIAS = { 1: {
   'equilibrada': [['sala', 2, 2], ['sala', 6, 3], ['familia', 2, 0], ['ubs', 3, 7], ['som', 5, 3], ['familia', 6, 2], ['lab', 4, 3], ['+', 2], ['+', 0], ['+', 5], ['som', 2, 3], ['lab', 4, 5], ['+', 6], ['+', 3], ['+', 1], ['+', 2], ['+', 5], ['+', 9], ['+', 6], ['familia', 2, 5], ['+', 11]],
   'sem carro de som': [['sala', 2, 2], ['sala', 6, 3], ['familia', 2, 0], ['ubs', 3, 7], ['familia', 6, 2], ['lab', 4, 3], ['+', 2], ['+', 0], ['+', 4], ['lab', 4, 5], ['+', 5], ['+', 3], ['+', 1], ['+', 2], ['+', 4], ['+', 5]]
 }, 2: {
-  // ['barco', cais] muda a UBS fluvial de lugar.
   'só salas de vacina': [['sala', 6, 2], ['sala', 3, 2], ['sala', 2, 6], ['sala', 6, 6], ['sala', 5, 6], ['sala', 2, 2], ...[0, 1, 2, 3, 0, 1, 2, 3].map((i) => ['+', i])],
   'ignora os mosquitos': [['sala', 2, 2], ['familia', 0, 2], ['ubs', 0, 0], ['sala', 0, 6], ['som', 3, 2], ['lab', 1, 2], ['+', 1], ['+', 0], ['familia', 2, 6], ['+', 3], ['lab', 0, 7], ['+', 2], ['+', 0], ['+', 1]],
-  'equilibrada, barco parado': [['sala', 6, 2], ['familia', 3, 2], ['ubs', 0, 0], ['sala', 6, 6], ['som', 4, 2], ['familia', 5, 6], ['lab', 4, 6], ['+', 0], ['+', 3], ['+', 5], ['som', 7, 6], ['+', 6], ['lab', 3, 6], ['+', 2], ['+', 1], ['+', 0], ['+', 3], ['+', 5], ['+', 6], ['+', 8]],
-  'equilibrada, barco no meio': null
+  'equilibrada': [['sala', 6, 2], ['familia', 3, 2], ['ubs', 0, 0], ['sala', 6, 6], ['som', 4, 2], ['familia', 5, 6], ['lab', 4, 6], ['+', 0], ['+', 3], ['+', 5], ['som', 7, 6], ['+', 6], ['lab', 3, 6], ['+', 2], ['+', 1], ['+', 0], ['+', 3], ['+', 5], ['+', 6], ['+', 8]]
 } };
-ESTRATEGIAS[2]['equilibrada, barco no meio'] = [['barco', 1], ...ESTRATEGIAS[2]['equilibrada, barco parado']];
 
 
 // Quantos inimigos o mutirão pegaria agora.
@@ -27,9 +24,9 @@ function jogar(fase, compras, heroina, comMutirao, extras) {
   const comprar = () => {
     while (fila.length) {
       const [a, x, y] = fila[0];
-      const ok = a === 'barco' ? (R.moverBarco(j, x), true) : a === '+' ? (j.torres[x] && R.melhorar(j, j.torres[x])) : R.construir(j, a, x, y);
+      const ok = a === '+' ? (j.torres[x] && R.melhorar(j, j.torres[x])) : R.construir(j, a, x, y);
       if (!ok) {
-        if (a !== '+' && a !== 'barco' && !R.podeConstruir(j, x, y)) throw new Error('casa inválida ' + fila[0]);
+        if (a !== '+' && !R.podeConstruir(j, x, y)) throw new Error('casa inválida ' + fila[0]);
         return;
       }
       fila.shift();

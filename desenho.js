@@ -113,7 +113,8 @@
   }
 
   // UBS fluvial
-  function barco(g, x, y, tempo) {
+  function barco(g, x, y, tempo, vira = 1) {
+    g.save(); g.translate(x, 0); g.scale(vira, 1); x = 0;
     y += Math.sin(tempo * 2) * 1.2;
     g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(x, y + 14, 31, 5, 0, 0, 7); g.fill();
     poli(g, [[x - 30, y + 2], [x + 32, y + 2], [x + 23, y + 14], [x - 24, y + 14]], '#fff');
@@ -122,6 +123,7 @@
     for (const k of [-18, -8, 7]) rr(g, x + k, y - 7, 6, 5, 1, '#7bdff2', 1.1);
     rr(g, x - 16, y - 19, 20, 5, 1, '#3c4a8a', 1.2); // painel solar
     cruz(g, x + 1.5, y - 4, 7, '#ff5a5f');
+    g.restore();
   }
 
   function torre(g, tipo, x, y, nivel, tempo, mira = -1.6) {
