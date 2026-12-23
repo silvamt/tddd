@@ -43,37 +43,85 @@
     g.fillText('ESCOLA', x, y - 14);
   }
 
-  function fundo(g) {
-    const W = R.COLS * T, H = R.LINS * T;
-    g.fillStyle = '#9bd36a'; g.fillRect(0, 0, W, H);
+  function palafita(g, x, y, i) {
+    g.fillStyle = 'rgba(43,29,58,.22)'; g.beginPath(); g.ellipse(x, y + 16, 17, 4, 0, 0, 7); g.fill();
+    for (const k of [-12, -4, 4, 12]) rr(g, x + k - 1.5, y + 6, 3, 11, 1, '#8a5a3b', 1);
+    rr(g, x - 17, y + 4, 34, 4, 1, '#c98f52', 1.3);
+    rr(g, x - 13, y - 7, 26, 12, 1, ['#ffd166', '#7bdff2', '#ff8fa3'][i % 3]);
+    poli(g, [[x - 18, y - 6], [x, y - 18], [x + 18, y - 6]], '#b98a3e');
+    g.strokeStyle = 'rgba(43,29,58,.35)'; g.lineWidth = 1;
+    for (let k = -10; k <= 10; k += 5) { g.beginPath(); g.moveTo(x + k * .3, y - 16); g.lineTo(x + k, y - 7); g.stroke(); }
+    rr(g, x - 9, y - 4, 6, 9, 1, '#3c6e71', 1.2); rr(g, x + 2, y - 3, 7, 5, 1, '#e8fbff', 1.2);
+  }
+  function palmeira(g, x, y) {
+    sombra(g, x, y + 15, 12, 4);
+    g.lineCap = 'round';
+    for (const [w, c] of [[6.5, TINTA], [3.6, '#a8764a']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x + 1, y + 14); g.quadraticCurveTo(x - 4, y, x, y - 9); g.stroke(); }
+    g.lineCap = 'butt';
+    for (const a of [-2.9, -2.3, -1.55, -.8, -.2, .35, 2.8]) {
+      g.save(); g.translate(x, y - 9); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(9, -6, 18, 1); g.quadraticCurveTo(9, 3, 0, 0); g.closePath(); forma(g, '#2f9e5b', 1.4); g.restore();
+    }
+    for (const [a, b] of [[-3, -5], [2, -4], [0, -1]]) bola(g, x + a, y + b, 2, '#5b2a6b', .8);
+  }
+  function rio(g, f) {
+    const W = R.COLS * T, y0 = f.rio[0] * T, y1 = (f.rio[f.rio.length - 1] + 1) * T;
+    const margem = (e) => { g.beginPath(); g.moveTo(-5, y0 + 5 - e); for (let x = 0; x <= W + 20; x += 20) g.quadraticCurveTo(x - 10, y0 + (x / 20 % 2 ? 9 : 1) - e, x, y0 + 5 - e); for (let x = W + 20; x >= -20; x -= 20) g.quadraticCurveTo(x + 10, y1 - (x / 20 % 2 ? 9 : 1) + e, x, y1 - 5 + e); g.closePath(); };
+    for (const [e, c] of [[5, TINTA], [3.5, '#e8c98a'], [-1, '#2f9fc4']]) { margem(e); g.fillStyle = c; g.fill(); }
+    g.lineWidth = 2; g.strokeStyle = '#7fd0e6'; g.lineCap = 'round';
+    for (let i = 0; i < 26; i++) { const x = acaso(i, 3) * W, y = y0 + 14 + acaso(i, 9) * (y1 - y0 - 28); g.beginPath(); g.moveTo(x - 7, y); g.quadraticCurveTo(x - 3, y - 3, x, y); g.quadraticCurveTo(x + 3, y + 3, x + 7, y); g.stroke(); }
+    g.lineCap = 'butt';
+  }
+
+  function fundo(g, f) {
+    const W = R.COLS * T, H = R.LINS * T, mata = !!f.rio;
+    const [c1, c2, c3] = mata ? ['#6fbf6a', '#66b562', '#4c9a50'] : ['#9bd36a', '#93cc62', '#74b04a'];
+    g.fillStyle = c1; g.fillRect(0, 0, W, H);
     for (let y = 0; y < R.LINS; y++) for (let x = 0; x < R.COLS; x++) {
-      if ((x + y) % 2) { g.fillStyle = '#93cc62'; g.fillRect(x * T, y * T, T, T); }
+      if ((x + y) % 2) { g.fillStyle = c2; g.fillRect(x * T, y * T, T, T); }
       for (let k = 0; k < 3; k++) {
         const a = x * T + acaso(x, y, k) * 36 + 2, b = y * T + acaso(y, x, k + 5) * 36 + 2;
-        g.strokeStyle = '#74b04a'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(a, b); g.lineTo(a + 1.5, b - 4); g.moveTo(a + 3, b); g.lineTo(a + 4.5, b - 3); g.stroke();
+        g.strokeStyle = c3; g.lineWidth = 1.4; g.beginPath(); g.moveTo(a, b); g.lineTo(a + 1.5, b - 4); g.moveTo(a + 3, b); g.lineTo(a + 4.5, b - 3); g.stroke();
       }
     }
-    const traca = () => { g.beginPath(); R.CAMINHO.forEach(([x, y], i) => { const a = (x + .5) * T, b = (y + .5) * T; i ? g.lineTo(a, b) : g.moveTo(a, b); }); };
-    g.lineJoin = 'round'; g.lineCap = 'butt';
-    for (const [w, c] of [[39, TINTA], [36, '#f6e3bd'], [28, '#7d7391']]) { traca(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
-    // Paralelepípedos
-    for (let d = -0.4; d < R.EXTENSAO; d += 0.25) {
-      const p = R.ponto(Math.max(0, d));
+    if (mata) rio(g, f);
+    const traca = () => { g.beginPath(); f.caminho.forEach(([x, y], i) => { const a = (x + .5) * T, b = (y + .5) * T; i ? g.lineTo(a, b) : g.moveTo(a, b); }); };
+    g.lineJoin = mata ? 'miter' : 'round'; g.lineCap = 'butt';
+    for (const [w, c] of mata ? [[36, TINTA], [33, '#a8743f'], [28, '#d9a566']] : [[39, TINTA], [36, '#f6e3bd'], [28, '#7d7391']]) { traca(); g.lineWidth = w; g.strokeStyle = c; g.stroke(); }
+    if (mata) { // Passarela de madeira: tábuas atravessadas
+      g.strokeStyle = '#a8743f'; g.lineWidth = 1.5;
+      for (const t of f.trechos) for (let k = 0; k <= t.c * 5; k++) {
+        const d = k / 5, x = (t.ax + t.dx * d + .5) * T, y = (t.ay + t.dy * d + .5) * T;
+        g.beginPath(); g.moveTo(x - t.dy * 14, y - t.dx * 14); g.lineTo(x + t.dy * 14, y + t.dx * 14); g.stroke();
+      }
+    } else for (let d = -0.4; d < f.extensao; d += 0.25) { // Paralelepípedos
+      const p = f.ponto(Math.max(0, d));
       for (let k = -1; k <= 1; k++) if (acaso(Math.round(d * 4), k) > .55) {
         g.fillStyle = acaso(k, Math.round(d * 4)) > .5 ? '#8c82a0' : '#70668a';
         g.beginPath(); g.roundRect((p.x + .5) * T + p.dy * k * 8 - 3.5, (p.y + .5) * T + p.dx * k * 8 - 2.5, 7, 5, 1.5); g.fill();
       }
     }
-    // Bandeirinhas na entrada do bairro
-    const cores = ['#ff5a5f', '#ffc233', '#2f86e0', '#fff'];
-    g.strokeStyle = TINTA; g.lineWidth = 1; g.beginPath(); g.moveTo(24, 12); g.quadraticCurveTo(60, 30, 96, 12); g.stroke();
-    for (let i = 0; i < 7; i++) { const u = (i + .5) / 7, x = 24 + 72 * u, y = 12 + 36 * u * (1 - u); poli(g, [[x - 4, y], [x + 4, y], [x + 4, y + 9], [x, y + 6], [x - 4, y + 9]], cores[i % 4], 1); }
+    // Bandeirinhas na entrada
+    const cores = ['#ff5a5f', '#ffc233', '#2f86e0', '#fff'], bx = (f.caminho[0][0] + .5) * T - 36;
+    g.strokeStyle = TINTA; g.lineWidth = 1; g.beginPath(); g.moveTo(bx, 12); g.quadraticCurveTo(bx + 36, 30, bx + 72, 12); g.stroke();
+    for (let i = 0; i < 7; i++) { const u = (i + .5) / 7, x = bx + 72 * u, y = 12 + 36 * u * (1 - u); poli(g, [[x - 4, y], [x + 4, y], [x + 4, y + 9], [x, y + 6], [x - 4, y + 9]], cores[i % 4], 1); }
     let i = 0;
-    for (const [k, tipo] of Object.entries(R.ENFEITES)) {
+    for (const [k, tipo] of Object.entries(f.enfeites)) {
       const [x, y] = k.split(',').map(Number), a = (x + .5) * T, b = (y + .5) * T;
-      if (tipo === 'casa') casa(g, a, b, i++); else if (tipo === 'arvore') arvore(g, a, b);
+      if (tipo === 'casa') casa(g, a, b, i++); else if (tipo === 'palafita') palafita(g, a, b, i++); else if (tipo === 'arvore') (mata ? palmeira : arvore)(g, a, b);
     }
-    escola(g, 7.5 * T, 8.5 * T);
+    escola(g, (f.escola + .5) * T, 8.5 * T);
+  }
+
+  // UBS fluvial
+  function barco(g, x, y, tempo) {
+    y += Math.sin(tempo * 2) * 1.2;
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(x, y + 14, 31, 5, 0, 0, 7); g.fill();
+    poli(g, [[x - 30, y + 2], [x + 32, y + 2], [x + 23, y + 14], [x - 24, y + 14]], '#fff');
+    g.fillStyle = '#ff5a5f'; g.fillRect(x - 25, y + 6, 50, 3);
+    rr(g, x - 22, y - 10, 38, 12, 2, '#fff'); rr(g, x - 25, y - 14, 44, 5, 2, '#2f86e0');
+    for (const k of [-18, -8, 7]) rr(g, x + k, y - 7, 6, 5, 1, '#7bdff2', 1.1);
+    rr(g, x - 16, y - 19, 20, 5, 1, '#3c4a8a', 1.2); // painel solar
+    cruz(g, x + 1.5, y - 4, 7, '#ff5a5f');
   }
 
   function torre(g, tipo, x, y, nivel, tempo, mira = -1.6) {
@@ -135,13 +183,23 @@
 
   function inimigo(g, tipo, x, y, tempo, id = 0, mutacao = null, dor = false) {
     const b = Math.sin(tempo * 7 + id) * 1.5;
-    if (tipo !== 'boato') sombra(g, x, y + 13, tipo === 'polio' ? 13 : 9, 3.5);
+    if (tipo !== 'boato' && tipo !== 'febre') sombra(g, x, y + 13, tipo === 'polio' ? 13 : 9, 3.5);
     y += b;
     const olhos = (dx, dy, r, brava = true) => {
       for (const s of [-1, 1]) { bola(g, x + s * dx, y + dy, r, '#fff', 1); g.fillStyle = TINTA; g.beginPath(); g.arc(x + s * dx, y + dy + .5, r * .5, 0, 7); g.fill(); }
       if (brava) { g.lineWidth = 1.6; g.strokeStyle = TINTA; g.beginPath(); g.moveTo(x - dx - r, y + dy - r - 1); g.lineTo(x - 1, y + dy - 1); g.moveTo(x + dx + r, y + dy - r - 1); g.lineTo(x + 1, y + dy - 1); g.stroke(); }
     };
-    if (tipo === 'sarampo') {
+    if (tipo === 'febre') { // mosquito: voa acima da própria sombra
+      sombra(g, x, y + 17 - b, 8, 3); y -= 4;
+      const bate = Math.sin(tempo * 45 + id) * .35;
+      for (const s of [-1, 1]) oval(g, x + s * 8, y - 7, 9, 4, dor ? '#fff' : 'rgba(225,245,255,.85)', 1.2, s * (-.5 + bate));
+      g.lineWidth = 1.5; g.strokeStyle = TINTA; g.beginPath();
+      for (const s of [-1, 1]) for (const k of [2, 6]) { g.moveTo(x + s * 3, y + k); g.lineTo(x + s * 9, y + k + 2); g.lineTo(x + s * 10, y + k + 8); } g.stroke();
+      oval(g, x, y + 5, 4.5, 9, dor ? '#fff' : '#ffd23f'); g.fillStyle = TINTA; for (const k of [4, 8]) g.fillRect(x - 4, y + k, 8, 1.8);
+      g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, y - 1); g.stroke();
+      bola(g, x, y - 5, 5.5, dor ? '#fff' : '#6b4b8a'); olhos(2.6, -6, 2.2);
+      g.lineWidth = 1.6; g.strokeStyle = TINTA; g.beginPath(); g.moveTo(x, y - 1); g.lineTo(x, y + 4); g.stroke();
+    } else if (tipo === 'sarampo') {
       g.lineWidth = 2.4; g.strokeStyle = TINTA; g.beginPath();
       for (let i = 0; i < 8; i++) { const a = i * .785 + tempo * 2; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 11.5, y + Math.sin(a) * 11.5); } g.stroke();
       bola(g, x, y, 8, dor ? '#fff' : '#ff4d6d');
@@ -172,5 +230,5 @@
     }
   }
 
-  window.Desenho = { T, TINTA, COR, fundo, torre, dona, inimigo, bola, rr, cruz };
+  window.Desenho = { T, TINTA, COR, fundo, barco, palafita, palmeira, torre, dona, inimigo, bola, rr, cruz };
 }

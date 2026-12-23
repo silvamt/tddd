@@ -3,19 +3,33 @@
   const R = window.Regras, D = window.Desenho, T = D.T;
   const $ = (id) => document.getElementById(id);
   const CHAVE = 'defesa-do-bairro-v1';
-  const FATOS = [
-    'A meta de cobertura contra o sarampo é de 95%, porque ele é muito contagioso.',
-    'O Programa Nacional de Imunizações foi criado em 1973.',
-    'A vacina da gripe é atualizada todo ano porque o vírus muda.',
-    'Conversar pessoalmente com as famílias pode ajudar a aumentar a vacinação infantil.',
-    'O último caso de pólio por vírus selvagem no Brasil foi em 1989.',
-    'A maioria das vacinas da rotina é guardada entre 2 °C e 8 °C.',
-    'Uma pessoa com sarampo pode transmitir o vírus antes de as manchas aparecerem.',
-    'Desde novembro de 2024, a vacinação de rotina contra a pólio no Brasil é só com a injetável.',
-    'A varíola foi declarada erradicada em 1980, graças à vacinação.'
-  ];
+  const FATOS = {
+    1: [
+      'A meta de cobertura contra o sarampo é de 95%, porque ele é muito contagioso.',
+      'O Programa Nacional de Imunizações foi criado em 1973.',
+      'A vacina da gripe é atualizada todo ano porque o vírus muda.',
+      'Conversar pessoalmente com as famílias pode ajudar a aumentar a vacinação infantil.',
+      'O último caso de pólio por vírus selvagem no Brasil foi em 1989.',
+      'A maioria das vacinas da rotina é guardada entre 2 °C e 8 °C.',
+      'Uma pessoa com sarampo pode transmitir o vírus antes de as manchas aparecerem.',
+      'Desde novembro de 2024, a vacinação de rotina contra a pólio no Brasil é só com a injetável.',
+      'A varíola foi declarada erradicada em 1980, graças à vacinação.'
+    ],
+    2: [
+      'UBS fluviais são barcos que levam equipes de Saúde da Família às comunidades ribeirinhas.',
+      'Macacos não transmitem febre amarela. Eles também adoecem e servem de alerta.',
+      'No Brasil de hoje, quem transmite a febre amarela são mosquitos de mata: Haemagogus e Sabethes.',
+      'Os últimos casos de febre amarela urbana no Brasil foram registrados em 1942.',
+      'A febre amarela não passa de pessoa para pessoa.',
+      'Nunca se vacinou contra a febre amarela e vai a uma área de risco? Vacine-se pelo menos dez dias antes.',
+      'A Operação Gota leva vacinas a lugares de difícil acesso na Amazônia Legal.',
+      'As UBS fluviais funcionam 20 dias por mês, contando a viagem até as comunidades.',
+      'A vacina contra a febre amarela gera proteção em 90% a 98% das pessoas.'
+    ]
+  };
 
-  let J = R.novoJogo();
+  let J = R.novoJogo(), F = R.fase(J), barcoX = null;
+  const usar = (j) => { J = j; F = R.fase(J); barcoX = null; compra = foco = null; efeitos = []; ajustar(); };
   let compra = null, foco = null, vel = 1, pausado = false, aberto = true, somLigado = true, relogio = 0;
   let efeitos = [], tremor = 0, infoAtual = '', acoesAtual = '';
   const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -46,7 +60,7 @@
   let congelado = false; // o jogo espera enquanto um balão é lido no meio da onda
   const caixa = (sel) => () => document.querySelector(sel).getBoundingClientRect();
   const casa = (f) => () => { const [x, y] = f(), r = $('mapa').getBoundingClientRect(), b = $('mapa').clientLeft, l = $('mapa').clientWidth / R.COLS; return new DOMRect(r.left + b + x * l, r.top + b + y * l, l, l); };
-  const perto = () => { const p = R.ponto(J.dona.d); return J.inimigos.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) <= R.REGRAS.mutiraoAlcance).length; };
+  const perto = () => { const p = F.ponto(J.dona.d); return J.inimigos.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) <= R.REGRAS.mutiraoAlcance).length; };
   const melhorou = () => J.torres.some((t) => t.nivel > 0);
   // quando: hora de mostrar. feito: avança. desiste: não faz mais sentido. volta: a pessoa desfez o passo anterior.
   const PASSOS = [
@@ -79,7 +93,7 @@
     const topo = abaixo && r.top < innerHeight / 2 ? r.bottom + 14 : acima ? r.top - 14 - h : innerHeight - h - 8;
     ba.style.top = topo + 'px'; ba.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2)) + 'px';
   }
-  const ensinar = () => { recomecar(); tut = 0; vel = 1; $('vel').textContent = '1×'; $('balao').dataset.p = ''; };
+  const ensinar = () => { iniciar(1); tut = 0; vel = 1; $('vel').textContent = '1×'; $('balao').dataset.p = ''; };
   $('tOk').onclick = () => { avancar(); tutorial(); };
   $('tPular').onclick = () => { fecharTutorial(); painel(); };
 
@@ -93,7 +107,7 @@
     tela.style.width = l + 'px'; tela.style.height = l * H / W + 'px';
     esc = l * dpr / W;
     for (const c of [tela, base]) { c.width = Math.round(W * esc); c.height = Math.round(H * esc); }
-    const b = base.getContext('2d'); b.setTransform(esc, 0, 0, esc, 0, 0); D.fundo(b);
+    const b = base.getContext('2d'); b.setTransform(esc, 0, 0, esc, 0, 0); D.fundo(b, F);
     $('cob').style.setProperty('--larg', $('cob').clientWidth + 'px');
   }
   const olheiro = new ResizeObserver(ajustar); olheiro.observe($('palco'));
@@ -113,12 +127,23 @@
       if (r) { g.beginPath(); g.arc(px(foco.x), px(foco.y), r * T, 0, 7); g.fillStyle = 'rgba(255,255,255,.22)'; g.fill(); g.setLineDash([6, 5]); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.setLineDash([]); }
       g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.roundRect(foco.x * T + 1, foco.y * T + 1, 38, 38, 8); g.stroke();
     }
-    if (tut !== null && PASSOS[tut].rota) for (let d = (relogio * 1.6) % 1.5; d < R.EXTENSAO; d += 1.5) { // setas da entrada até a escola
-      const p = R.ponto(d); g.save(); g.translate(px(p.x), px(p.y)); g.rotate(Math.atan2(p.dy, p.dx)); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#ffc233'; g.beginPath(); g.moveTo(-4, -7); g.lineTo(4, 0); g.lineTo(-4, 7); g.stroke(); g.restore();
+    if (tut !== null && PASSOS[tut].rota) for (let d = (relogio * 1.6) % 1.5; d < F.extensao; d += 1.5) { // setas da entrada até a escola
+      const p = F.ponto(d); g.save(); g.translate(px(p.x), px(p.y)); g.rotate(Math.atan2(p.dy, p.dx)); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#ffc233'; g.beginPath(); g.moveTo(-4, -7); g.lineTo(4, 0); g.lineTo(-4, 7); g.stroke(); g.restore();
     }
-    const h = J.dona, ph = R.ponto(h.d);
+    const h = J.dona, ph = F.ponto(h.d);
     if (R.mutiraoPronto(J)) { // Área que o mutirão alcança, quando está pronto
       g.setLineDash([3, 6]); g.lineWidth = 2; g.strokeStyle = '#ffc233'; g.beginPath(); g.arc(px(ph.x), px(ph.y), R.REGRAS.mutiraoAlcance * T, 0, 7); g.stroke(); g.setLineDash([]);
+    }
+
+    if (F.cais) {
+      const [cx, cy] = F.cais[J.barco]; barcoX = barcoX === null ? cx : barcoX + (cx - barcoX) * .08;
+      if (!J.emOnda) F.cais.forEach(([x, y], i) => { if (i !== J.barco) { g.setLineDash([5, 5]); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(px(x), px(y) + 4, 26, 11, 0, 0, 7); g.stroke(); g.setLineDash([]); } });
+      g.beginPath(); g.arc(px(barcoX), px(cy), F.barcoAlcance * T, 0, 7); g.fillStyle = 'rgba(123,223,242,.13)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+      D.barco(g, px(barcoX), px(cy), relogio);
+    }
+    if (!J.emOnda && !J.fim && F.voos) for (const o of new Set(R.composicao(J).filter((c) => c[0] === 'febre').map((c) => c[4] || 0))) { // por onde os mosquitos virão
+      const [x, y] = F.voos[o], [fx, fy] = F.caminho[F.caminho.length - 1];
+      g.setLineDash([2, 9]); g.lineDashOffset = -relogio * 14; g.lineCap = 'round'; g.lineWidth = 4; g.strokeStyle = '#ffd23f'; g.beginPath(); g.moveTo(px(x), px(y)); g.lineTo(px(fx), px(fy)); g.stroke(); g.setLineDash([]); g.lineDashOffset = 0; g.lineCap = 'butt';
     }
 
     // Quem está mais embaixo na tela aparece na frente.
@@ -143,6 +168,9 @@
     itens.push([ph.y + .01, () => D.dona(g, px(ph.x), px(ph.y), relogio, h.vira, h.andando)]);
     itens.sort((a, b) => a[0] - b[0]).forEach((i) => i[1]());
 
+    if (J.apagao > 0) { // sem energia: só o entorno da UBS fluvial fica claro
+      const [cx, cy] = F.cais[J.barco]; g.fillStyle = 'rgba(25,14,45,.5)'; g.beginPath(); g.rect(-20, -20, W + 40, H + 40); g.moveTo(px(cx) + F.barcoAlcance * T, px(cy)); g.arc(px(cx), px(cy), F.barcoAlcance * T, 0, Math.PI * 2, true); g.fill();
+    }
     for (const f of efeitos) {
       const k = f.t / f.dur;
       g.globalAlpha = 1 - k * k;
@@ -176,9 +204,11 @@
       case 'calou': novo(1, { txt: 'Boato!', cor: '#ffb3b5' }); bip('calou', [200, 150], 'square', .03); break;
       case 'escapou': tremor = .3; novo(1, { txt: ev.tipo === 'boato' ? '−4% cobertura' : '−' + R.INIMIGOS[ev.tipo].perda, cor: '#ffb3b5', y: ev.y - .6 }); bip('escapou', [220, 165, 110], 'square', .05); break;
       case 'mutirao': novo(.7); bip('mutirao', [523, 659, 784, 1047], 'triangle', .08); break;
+      case 'apagao': faixa('Queda de energia!', 'A rede de frio caiu pela metade. Só as torres no círculo da UBS fluvial estão garantidas.', 4); bip('apagao', [300, 200, 120], 'sawtooth', .04, .12); break;
+      case 'luz': bip('luz', [300, 450, 600], 'triangle', .05); break;
       case 'ondaVencida': {
         const mut = ev.mutou ? `A gripe mutou e resiste mais à ${R.TORRES[ev.mutou].nome.toLowerCase()}. ` : '';
-        if (!J.fim && tut === null) faixa(ev.perfeita ? 'Onda perfeita!' : 'Onda vencida!', `+${ev.ganhoCob}% de cobertura, +${ev.ganhoDoses} doses. ${mut}<br><i>${FATOS[(J.onda - 1) % FATOS.length]}</i>`, 7);
+        if (!J.fim && tut === null) faixa(ev.perfeita ? 'Onda perfeita!' : 'Onda vencida!', `+${ev.ganhoCob}% de cobertura, +${ev.ganhoDoses} doses. ${mut}<br><i>${FATOS[J.fase][(J.onda - 1) % 9]}</i>`, 7);
         bip('venceu', [523, 659, 784], 'triangle', .07, .1); guardar(); break;
       }
       case 'vitoria': case 'derrota': guardar(); fim(); break;
@@ -193,7 +223,7 @@
     b.onclick = () => { const k = b.dataset.t; compra = compra === k ? null : k; foco = null; painel(); };
   }
 
-  const plural = { sarampo: 'sarampo', gripe: 'gripe', polio: 'pólio', boato: 'boatos' };
+  const plural = { sarampo: 'sarampo', gripe: 'gripe', polio: 'pólio', boato: 'boatos', febre: 'febre amarela' };
   function textoAcoes() {
     if (!foco) return '';
     const t = foco, def = R.TORRES[t.tipo], c = R.custoMelhoria(t);
@@ -204,7 +234,7 @@
   function textoInfo() {
     if (foco) {
       const t = foco, def = R.TORRES[t.tipo], n = t.nivel;
-      const estado = t.desligada ? 'Desligada.' : !t.ativa ? 'Sem refrigeração: construa uma UBS ou desligue outra torre.' : t.tipo === 'ubs' ? `Produz ${def.doses[n]} doses a cada ${def.cadencia} s e refrigera ${def.capacidade[n]} torres.` : def.texto;
+      const estado = t.desligada ? 'Desligada.' : !t.ativa ? '' + (J.apagao > 0 ? 'Sem energia: ela volta em alguns segundos.' : 'Sem refrigeração: construa uma UBS ou desligue outra torre.') : t.tipo === 'ubs' ? `Produz ${def.doses[n]} doses a cada ${def.cadencia} s e refrigera ${def.capacidade[n]} torres.` : def.texto;
       return `<div><b>${def.nome}, nível ${n + 1}.</b> ${estado}</div>`;
     }
     if (compra) {
@@ -212,25 +242,25 @@
       return `<div><b>${t.nome}.</b> ${t.texto} ${J.doses < t.custo ? `<b>Faltam ${t.custo - J.doses} doses.</b>` : t.frio && J.frio.uso >= J.frio.cap ? '<b>A rede de frio está cheia: construa uma UBS antes.</b>' : 'Toque num terreno claro.'}</div>`;
     }
     if (J.fim) return '';
-    if (J.emOnda) return `<div><b>Onda ${J.onda + 1} de ${R.ONDAS.length}.</b> Restam ${J.fila.length + J.inimigos.length} inimigos. Use o mutirão quando Dona Dose estiver perto de um grupo.</div>`;
+    if (J.emOnda) return `<div><b>Onda ${J.onda + 1} de ${F.ondas.length}.</b> Restam ${J.fila.length + J.inimigos.length} inimigos. Use o mutirão quando Dona Dose estiver perto de um grupo.</div>`;
     const soma = {}; for (const [t, n] of R.composicao(J)) soma[t] = (soma[t] || 0) + n;
     const im = R.imunidade(J.cobertura);
     return `<div><b>Próxima onda:</b> ${Object.entries(soma).map(([t, n]) => `${n} ${plural[t]}`).join(', ')}. ` +
-      (R.reintroducao(J) ? '<b>Cobertura baixa: a pólio voltou.</b>' : im ? `Imunidade coletiva: doenças ${im * 100}% mais fracas.` : 'Com 65% de cobertura, as doenças enfraquecem.') + '</div>';
+      (R.haveraApagao(J) !== undefined ? '<b>Vai faltar energia:</b> toque num cais para mover a UBS fluvial.' : R.reintroducao(J) ? '<b>Cobertura baixa: a pólio voltou.</b>' : im ? `Imunidade coletiva: doenças ${im * 100}% mais fracas.` : 'Com 65% de cobertura, as doenças enfraquecem.') + '</div>';
   }
   const podeChamar = () => tut === null || !!PASSOS[tut].onda;
   function painel() {
     R.atualizarFrio(J);
     $('doses').textContent = J.doses; $('criancas').textContent = J.criancas; $('criancas').parentNode.classList.toggle('alerta', J.criancas <= 6);
-    $('frio').textContent = J.frio.uso + '/' + J.frio.cap; $('cobTxt').textContent = J.cobertura + '%';
+    $('frio').textContent = J.frio.uso + '/' + J.frio.cap; $('frio').parentNode.classList.toggle('alerta', J.apagao > 0); $('cobTxt').textContent = J.cobertura + '%';
     $('cob').firstElementChild.style.width = J.cobertura + '%';
     for (const b of loja.children) { b.setAttribute('aria-pressed', b.dataset.t === compra); b.classList.toggle('caro', J.doses < R.TORRES[b.dataset.t].custo); }
     const txt = textoInfo(); if (txt !== infoAtual) { infoAtual = txt; $('info').innerHTML = txt; }
     const ac = textoAcoes(); if (ac !== acoesAtual) { acoesAtual = ac; $('acoes').innerHTML = ac; }
     $('acoes').classList.toggle('fora', !foco); loja.classList.toggle('fora', !!foco);
-    const o = $('onda'), rot = J.emOnda ? `Onda ${J.onda + 1} em curso` : `Chamar onda ${Math.min(J.onda + 1, R.ONDAS.length)}`;
+    const o = $('onda'), rot = J.emOnda ? `Onda ${J.onda + 1} em curso` : `Chamar onda ${Math.min(J.onda + 1, F.ondas.length)}`;
     if (o.textContent !== rot) o.textContent = rot; o.disabled = J.emOnda || !!J.fim || !podeChamar();
-    const m = $('mutirao'), carga = Math.round(100 * (1 - J.mutirao / R.REGRAS.mutiraoEspera));
+    const m = $('mutirao'), carga = Math.round(100 * (1 - J.mutirao / R.esperaMutirao(J)));
     m.style.setProperty('--c', carga + '%'); m.disabled = !R.mutiraoPronto(J) || pausado;
   }
 
@@ -247,6 +277,12 @@
     const r = tela.getBoundingClientRect(), b = tela.clientLeft;
     const x = Math.floor((ev.clientX - r.left - b) / tela.clientWidth * R.COLS), y = Math.floor((ev.clientY - r.top - b) / tela.clientHeight * R.LINS);
     const t = J.torres.find((q) => q.x === x && q.y === y);
+    if (F.rio && F.rio.includes(y) && !((x + ',' + y) in F.naRua)) {
+      const fx = (ev.clientX - r.left - b) / tela.clientWidth * R.COLS - .5, i = F.cais.reduce((m, c, k) => Math.abs(c[0] - fx) < Math.abs(F.cais[m][0] - fx) ? k : m, 0);
+      if (R.moverBarco(J, i)) { bip('barco', [196, 262], 'triangle', .07, .12); guardar(); }
+      else if (J.emOnda) faixa('A UBS fluvial está atendendo', 'Ela só muda de cais entre as ondas.', 2.5);
+      return painel();
+    }
     if (t) { foco = foco === t ? null : t; compra = null; }
     else if (compra && R.podeConstruir(J, x, y)) {
       if (R.construir(J, compra, x, y)) { bip('construir', [330, 494]); compra = null; if (!J.emOnda) guardar(); }
@@ -261,7 +297,6 @@
   $('mutirao').onclick = () => R.mutirao(J);
   $('vel').onclick = () => { vel = vel % 3 + 1; $('vel').textContent = vel + '×'; };
   $('pausa').onclick = () => pausar();
-  $('som').onclick = () => { somLigado = !somLigado; $('som').setAttribute('aria-pressed', somLigado); };
   addEventListener('keydown', (ev) => {
     if (aberto || ev.repeat) return;
     const b = loja.children[+ev.key - 1], k = ev.key.toLowerCase();
@@ -272,37 +307,72 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && J.emOnda) pausar(true); });
 
   // ---------- Cartaz de abertura e de fim ----------
-  function capa(estrelas) {
+  function capa(estrelas, id = J.fase) {
     const c = $('capa').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0);
+    if (id === 2) return capaRio(c, estrelas);
     c.fillStyle = '#7bdff2'; c.beginPath(); c.roundRect(0, 0, 360, 190, 14); c.fill(); c.save(); c.clip();
     D.bola(c, 296, 44, 24, '#ffc233', 0);
     c.fillStyle = '#c79be8'; c.beginPath(); c.ellipse(80, 170, 150, 70, 0, 0, 7); c.fill(); c.fillStyle = '#a97bd0'; c.beginPath(); c.ellipse(300, 175, 140, 60, 0, 0, 7); c.fill();
     c.fillStyle = '#9bd36a'; c.fillRect(0, 142, 360, 50); c.fillStyle = '#7d7391'; c.fillRect(0, 158, 360, 32);
     c.save(); c.scale(1.7, 1.7); D.torre(c, 'ubs', 30, 72, 0, 0); D.torre(c, 'sala', 182, 72, 0, 0, estrelas ? -1.6 : -2.6); c.restore();
     if (estrelas === undefined) [['sarampo', 250, 58], ['boato', 212, 40], ['gripe', 112, 48], ['polio', 62, 40]].forEach(([t, x, y], i) => D.inimigo(c, t, x, y, i));
-    else for (let i = 0; i < 3; i++) {
+    else medalhas(c, estrelas);
+    D.dona(c, 180, 132, 0, 1, false, 2.7); c.restore();
+  }
+  function medalhas(c, estrelas) {
+    for (let i = 0; i < 3; i++) {
       c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * .628 - 1.571, r = k % 2 ? 10 : 22; c.lineTo(110 + i * 70 + Math.cos(a) * r, 34 + Math.sin(a) * r); } c.closePath();
       c.fillStyle = i < estrelas ? '#ffc233' : '#ffffff99'; c.fill(); c.lineWidth = 2; c.strokeStyle = D.TINTA; c.stroke();
     }
-    D.dona(c, 180, 132, 0, 1, false, 2.7); c.restore();
   }
-  function cartaz(titulo, texto, principal, acao, segundo, acao2, estrelas) {
+  function capaRio(c, estrelas) {
+    c.fillStyle = '#ffd9a0'; c.beginPath(); c.roundRect(0, 0, 360, 190, 14); c.fill(); c.save(); c.clip();
+    D.bola(c, 292, 52, 26, '#ff8a3d', 0);
+    c.fillStyle = '#4c9a50'; for (let i = 0; i < 13; i++) { c.beginPath(); c.arc(i * 31, 104, 24 + (i * 7 % 11), 0, 7); c.fill(); }
+    c.fillStyle = '#6fbf6a'; c.fillRect(0, 104, 360, 30); c.fillStyle = '#2f9fc4'; c.fillRect(0, 128, 360, 64);
+    c.strokeStyle = '#7fd0e6'; c.lineWidth = 2; for (let i = 0; i < 14; i++) { const x = i * 67 % 350, y = 140 + i * 29 % 46; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 16, y); c.stroke(); }
+    c.save(); c.scale(1.6, 1.6); D.palafita(c, 34, 72, 0); D.palmeira(c, 66, 64); D.palmeira(c, 206, 62); D.barco(c, 158, 88, 0); c.restore();
+    if (estrelas === undefined) [['febre', 60, 42], ['febre', 128, 30], ['febre', 214, 48], ['boato', 250, 30]].forEach(([t, x, y], i) => D.inimigo(c, t, x, y, i, i)); else medalhas(c, estrelas);
+    D.dona(c, 150, 134, 0, 1, false, 1.9); c.restore();
+  }
+  function cartaz(titulo, texto, principal, acao, segundo, acao2, estrelas, id) {
+    $('campanha').hidden = true; $('cTerceiro').hidden = true;
     aberto = true; $('cartaz').hidden = false; $('cTitulo').textContent = titulo; if (texto) $('cTexto').textContent = texto;
     $('cPrincipal').textContent = principal; $('cSegundo').hidden = !segundo; $('cSegundo').textContent = segundo || '';
     const fechar = (f) => () => { aberto = false; $('cartaz').hidden = true; f && f(); painel(); tutorial(); };
-    $('cPrincipal').onclick = fechar(acao); $('cSegundo').onclick = fechar(acao2); capa(estrelas);
+    $('cPrincipal').onclick = fechar(acao); $('cSegundo').onclick = fechar(acao2); capa(estrelas, id);
   }
-  const recomecar = () => { J = R.novoJogo(); compra = foco = null; efeitos = []; pausar(false); guardar(); };
+  const iniciar = (id) => { if (tut !== null) fecharTutorial(); usar(R.novoJogo(id, window.Campanha.extras(id))); pausar(false); guardar(); };
+  const recomecar = () => iniciar(J.fase);
   const ABERTURA = $('cTexto').textContent;
-  const abrir = () => jaViu() ? cartaz('Defesa do bairro', ABERTURA, 'Jogar', recomecar, 'Ver tutorial', ensinar)
-    : cartaz('Defesa do bairro', ABERTURA, 'Aprender jogando', ensinar, 'Já sei jogar', recomecar);
-  function fim() {
-    const n = R.estrelas(J);
-    if (J.fim === 'vitoria') {
-      bip('fim', [523, 659, 784, 1047, 1319], 'triangle', .08, .13);
-      cartaz(n === 3 ? 'Bairro imunizado!' : 'Escola protegida!', `Cobertura final de ${J.cobertura}% e ${J.criancas} de ${R.REGRAS.criancas} crianças protegidas. ` + (n === 3 ? 'Você passou da meta de 95%.' : `Alcance ${n === 2 ? 95 : 80}% de cobertura para ganhar mais uma estrela.`), 'Jogar de novo', recomecar, 'Ver tutorial', ensinar, n);
-    } else cartaz('A escola fechou', `O surto venceu na onda ${J.onda + 1}. ` + (J.torres.some((t) => t.tipo === 'som') ? 'Melhore as torres perto das curvas e guarde o mutirão para os grupos grandes.' : 'Tente um carro de som: ele derruba boatos e protege as outras torres.'), 'Tentar de novo', recomecar, 'Ver tutorial', ensinar, 0);
+  const emJogo = () => !J.fim && (J.emOnda || J.onda > 0 || J.torres.length > 0);
+  const fases = (id) => { aberto = true; $('cartaz').hidden = true; window.Campanha.abrir(id || J.fase, emJogo()); };
+  const abrir = () => jaViu() || window.Campanha.comecou() ? cartaz('Defesa do bairro', ABERTURA, 'Escolher fase', () => fases(), 'Ver tutorial', ensinar, undefined, 1)
+    : cartaz('Defesa do bairro', ABERTURA, 'Aprender jogando', ensinar, 'Já sei jogar', () => iniciar(1), undefined, 1);
+  function apresentar(id) { // o que muda em cada fase
+    if (id === 1) return iniciar(1);
+    iniciar(id);
+    cartaz('Comunidade ribeirinha', '', 'Jogar', null, 'Voltar às fases', () => fases(id));
+    $('cTexto').innerHTML = '<b>Mosquitos</b> da febre amarela voam direto para a escola: a linha amarela mostra por onde. Em algumas ondas falta <b>energia</b>, e a rede de frio cai pela metade. A <b>UBS fluvial</b> garante as torres dentro do círculo dela e as deixa mais rápidas. Entre as ondas, toque no rio para mudá-la de cais.';
   }
+  function fim() {
+    const n = R.estrelas(J), id = J.fase, prox = R.FASES[id + 1];
+    if (J.fim === 'vitoria') {
+      window.Campanha.registrar(id, n, J.cobertura);
+      bip('fim', [523, 659, 784, 1047, 1319], 'triangle', .08, .13);
+      cartaz(n === 3 ? 'Comunidade imunizada!' : 'Escola protegida!', `Cobertura final de ${J.cobertura}% e ${J.criancas} de ${R.REGRAS.criancas} crianças protegidas. ` + (n === 3 ? 'Você passou da meta de 95%.' : `Alcance ${n === 2 ? 95 : 80}% de cobertura para ganhar mais uma estrela.`),
+        prox ? 'Próxima fase' : 'Escolher fase', () => fases(prox ? id + 1 : id), 'Jogar de novo', recomecar, n);
+    } else cartaz('A escola fechou', `O surto venceu na onda ${J.onda + 1}. ` + (!J.torres.some((t) => t.tipo === 'som') && J.onda >= 3 ? 'Tente um carro de som: ele derruba boatos e protege as outras torres.' : id === 2 ? 'Mosquitos não seguem a passarela: ponha torres ao longo da linha amarela, perto da escola.' : 'Melhore as torres perto das curvas e guarde o mutirão para os grupos grandes.'), 'Tentar de novo', recomecar, 'Escolher fase', () => fases(), 0);
+  }
+  function menu() {
+    if (aberto) return;
+    const antes = pausado, t = $('cTerceiro');
+    cartaz('Pausa', `${F.nome}, onda ${Math.min(J.onda + 1, F.ondas.length)} de ${F.ondas.length}. A partida é salva entre as ondas.`, 'Continuar', () => pausar(antes), 'Escolher fase', () => fases());
+    const rotulo = () => { t.textContent = somLigado ? 'Desligar o som' : 'Ligar o som'; };
+    t.hidden = false; rotulo(); t.onclick = () => { somLigado = !somLigado; rotulo(); };
+  }
+  $('menu').onclick = menu;
+  const voltar = () => { $('campanha').hidden = true; aberto = false; painel(); };
 
   // ---------- Laço principal ----------
   let antes = 0, conta = 0;
@@ -318,9 +388,10 @@
   }
 
   function comecar(dados) {
-    if (dados && dados.J) { J = R.converter(dados.J); J.eventos = []; }
+    if (dados && dados.J) { usar(R.converter(dados.J)); J.eventos = []; }
     const s = !dados?.J && salva();
-    if (s) cartaz('Defesa do bairro', '', `Continuar na onda ${s.onda + 1}`, () => { J = s; }, 'Começar de novo', abrir);
+    window.Campanha.iniciar({ jogar: (id) => { voltar(); apresentar(id); }, voltar });
+    if (s) { usar(s); cartaz('Defesa do bairro', `Você parou em: ${F.nome}, onda ${s.onda + 1}.`, 'Continuar', null, 'Escolher fase', () => fases()); }
     else if (dados?.J && !J.fim) { aberto = false; $('cartaz').hidden = true; pausar(true); }
     else abrir();
     ajustar(); painel(); requestAnimationFrame(quadro);
@@ -328,5 +399,5 @@
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => ({ J: aberto ? null : { ...J, eventos: [] } }));
   if (hot?.ready) hot.ready(comecar); else comecar(hot?.data ?? {});
-  window.Partida = { get J() { return J; } };
+  window.Partida = { get J() { return J; }, usar };
 }

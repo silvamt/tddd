@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Defesa do bairro</title>
-<meta name="claude:search" content="Jogo de tower defense sobre vacinação, em português. A jogadora constrói salas de vacina, UBS e outras torres num bairro brasileiro ilustrado e impede que sarampo, gripe, pólio e boatos cheguem à escola, com a ajuda de uma capivara agente de saúde. Dez ondas, funciona no celular.">
+<meta name="claude:search" content="Jogo de tower defense sobre vacinação, em português. A jogadora constrói salas de vacina, UBS e outras torres num bairro brasileiro ilustrado e impede que sarampo, gripe, pólio e boatos cheguem à escola, com a ajuda de uma capivara agente de saúde. Tem mapa de fases pelo Brasil, incluindo uma comunidade ribeirinha com UBS fluvial. Funciona no celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
@@ -29,9 +29,8 @@ button.forte{background:var(--sol)}
 #placar div{line-height:1.05;font-size:13px}
 #placar b{display:block;font-size:20px;font-weight:800}
 #placar .alerta{color:#ffb3b5}
-#som{padding:0;background:none;color:#fff;border-color:#fff9}
-#som svg{display:block;margin:auto}
-#som[aria-pressed=false] .ondas{display:none}
+#menu{padding:0;background:none;color:#fff;border-color:#fff9}
+#menu svg{display:block;margin:auto}
 #cob{grid-column:1/-1;height:16px;border-radius:9px;background:#2b1d3a;position:relative;overflow:hidden}
 #cob i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff5a5f,#ffc233 65%,#3ec47a 90%);background-size:var(--larg,300px) 100%;transition:width .5s}
 #cob u{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
@@ -41,7 +40,7 @@ button.forte{background:var(--sol)}
   <div><b id="criancas">20</b>crianças</div>
   <div><b id="frio">0/4</b>rede de frio</div>
   <div><b id="cobTxt">50%</b><span id="imune">cobertura</span></div>
-  <button id="som" aria-label="Som" aria-pressed="true"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v6h4l5 4V4L7 8z"/><path class="ondas" d="M15 8q2 3 0 6M18 5q4 6 0 12"/></svg></button>
+  <button id="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 6h14M4 11h14M4 16h14"/></svg></button>
   <div id="cob" role="img" aria-label="Cobertura vacinal"><i></i><u style="left:65%"></u><u style="left:80%"></u><u style="left:90%"></u></div>
 </header>
 
@@ -122,11 +121,44 @@ button.forte{background:var(--sol)}
   <p id="cTexto">Sarampo, gripe, pólio e boatos querem chegar à escola. Construa torres nos terrenos verdes. Dona Dose, a capivara agente de saúde, ronda as ruas e vacina quem encontra.</p>
   <button id="cPrincipal" class="forte">Jogar</button>
   <button id="cSegundo" hidden>Começar de novo</button>
+  <button id="cTerceiro" hidden></button>
+</div></div>
+
+<style>
+#campanha{position:absolute;inset:0;z-index:3;background:#19a7a0;overflow:auto;padding:12px}
+#campanha .folha{max-width:980px;margin:auto;display:grid;gap:12px}
+#campanha h1{margin:0;color:#fff;font-size:32px;line-height:1.05;font-weight:800}
+#campanha h2{margin:0;font-size:21px;line-height:1.15;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+#campanha p{margin:4px 0 8px}
+#brasil{position:relative;width:min(100%,46dvh,430px);margin:auto}
+#brasil>svg{display:block;width:100%;height:auto;overflow:visible}
+#pinos button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border-radius:50%;font-size:20px;font-weight:800;background:var(--coral);color:#fff;border-width:3px}
+#pinos button.fechada{background:#fff;color:var(--tinta)}
+#pinos button.breve{background:#c9d8c0;color:#4a5a4a;border-style:dashed}
+#pinos button[aria-pressed=true]{outline:4px solid var(--sol)}
+.cartao{background:var(--painel);border:3px solid var(--tinta);border-radius:18px;padding:12px 14px}
+.cartao>button{width:100%}
+#fMelhorias{display:grid;gap:6px;margin-top:8px}
+#fMelhorias button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:0 8px;align-items:center;line-height:1.2;padding:6px 12px}
+#fMelhorias span{grid-column:1;font-weight:500;font-size:15px}
+#fMelhorias i{grid-column:2;grid-row:1/3;font-style:normal}
+#fMelhorias button[aria-pressed=true]{background:var(--sol)}
+#fSaldo{margin-left:auto;font-size:17px}
+#fVoltar{justify-self:center}
+@media (min-width:820px){#campanha{padding:24px}#campanha .folha{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#campanha h1,#fVoltar{grid-column:1/-1}#brasil{grid-row:2/4;width:min(100%,68dvh)}}
+</style>
+<div id="campanha" hidden><div class="folha">
+  <h1>Defesa pelo Brasil</h1>
+  <div id="brasil"><svg viewBox="0 0 322 320" aria-hidden="true"><path d="M61 38L72 42L89 31L78 14L93 19L111 6L116 7L120 17L116 26L125 38L139 32L148 33L148 28L172 31L184 13L197 39L175 60L189 55L193 64L201 62L199 69L211 54L218 53L239 62L238 74L242 68L249 67L276 71L299 87L313 90L316 115L290 151L285 150L283 190L268 224L260 232L239 232L206 251L207 273L200 281L180 305L191 292L186 288L175 313L168 317L171 310L166 304L151 295L148 297L141 289L135 290L150 274L165 265L167 258L165 253L159 253L162 240L153 240L150 227L132 225L131 206L136 194L129 186L129 178L115 178L112 158L76 144L73 126L47 137L33 137L32 124L19 128L10 123L12 120L4 108L13 89L36 82L41 58L36 43L43 43L37 40L37 34L57 31L61 38Z" fill="#9bd36a" stroke="#2b1d3a" stroke-width="4" stroke-linejoin="round"/><path d="M284 146L92 80 212 172 138 200 224 238" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/></svg><div id="pinos"></div></div>
+  <div id="fDetalhe" class="cartao"></div>
+  <div class="cartao"><h2>Melhorias <span id="fSaldo"></span></h2><p>Troque quando quiser. Valem a partir da próxima partida.</p><div id="fMelhorias"></div></div>
+  <button id="fVoltar">Voltar à partida</button>
 </div></div>
 
 </main>
 <script src="regras.js"></script>
 <script src="desenho.js"></script>
+<script src="campanha.js"></script>
 <script src="interface.js"></script>
 </body>
 </html>

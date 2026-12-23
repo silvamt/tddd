@@ -3,14 +3,6 @@
   'use strict';
 
   const COLS = 9, LINS = 9;
-  // Trajeto dos inimigos, em casas do mapa (coluna, linha).
-  const CAMINHO = [[1, -1], [1, 1], [7, 1], [7, 4], [1, 4], [1, 6], [7, 6], [7, 8]];
-  // Casas ocupadas por moradias, árvores e pela escola: não dá para construir.
-  const ENFEITES = {
-    '3,0': 'casa', '5,0': 'arvore', '8,0': 'casa', '4,2': 'arvore', '0,3': 'casa', '8,3': 'arvore',
-    '8,5': 'casa', '0,7': 'casa', '4,8': 'casa', '1,8': 'arvore', '6,8': 'escola', '7,8': 'escola', '8,8': 'escola'
-  };
-
   const TORRES = {
     sala: {
       nome: 'Sala de vacina', custo: 50, melhorias: [45, 85], frio: 1,
@@ -44,57 +36,103 @@
     sarampo: { nome: 'Sarampo', vida: 30, vel: 1.7, premio: 4, perda: 1 },
     gripe: { nome: 'Gripe', vida: 68, vel: 1.05, premio: 7, perda: 1 },
     polio: { nome: 'Pólio', vida: 170, vel: 0.68, premio: 14, perda: 3, couraca: 6 },
-    boato: { nome: 'Boato', vida: 80, vel: 1.2, premio: 8, perda: 0 }
+    boato: { nome: 'Boato', vida: 80, vel: 1.2, premio: 8, perda: 0 },
+    febre: { nome: 'Febre amarela', vida: 44, vel: 0.95, premio: 7, perda: 2, voa: true }
   };
 
-  // [tipo, quantidade, intervalo em segundos, atraso inicial]
-  const ONDAS = [
-    [['sarampo', 8, 0.9, 0]],
-    [['sarampo', 14, 0.6, 0]],
-    [['gripe', 8, 1.3, 0], ['sarampo', 6, 0.5, 6]],
-    [['boato', 4, 2.2, 0], ['gripe', 9, 1.1, 2]],
-    [['polio', 4, 2.5, 0], ['sarampo', 12, 0.45, 5]],
-    [['gripe', 14, 0.9, 0], ['boato', 5, 2, 3]],
-    [['sarampo', 34, 0.32, 0]],
-    [['polio', 8, 1.8, 0], ['gripe', 12, 0.9, 3]],
-    [['boato', 7, 1.5, 0], ['sarampo', 20, 0.35, 4], ['polio', 6, 1.8, 6]],
-    [['gripe', 16, 0.7, 0], ['polio', 9, 1.6, 4], ['boato', 6, 2, 5], ['sarampo', 26, 0.3, 12]]
-  ];
+  /* Cada fase: caminho dos inimigos em casas (coluna, linha), enfeites que ocupam terreno e ondas.
+     Grupo de onda: [tipo, quantidade, intervalo em segundos, atraso inicial, origem do voo]. */
+  const FASES = {
+    1: {
+      nome: 'Bairro', escola: 7,
+      caminho: [[1, -1], [1, 1], [7, 1], [7, 4], [1, 4], [1, 6], [7, 6], [7, 8]],
+      enfeites: {
+        '3,0': 'casa', '5,0': 'arvore', '8,0': 'casa', '4,2': 'arvore', '0,3': 'casa', '8,3': 'arvore',
+        '8,5': 'casa', '0,7': 'casa', '4,8': 'casa', '1,8': 'arvore', '6,8': 'escola', '7,8': 'escola', '8,8': 'escola'
+      },
+      ondas: [
+        [['sarampo', 8, 0.9, 0]],
+        [['sarampo', 14, 0.6, 0]],
+        [['gripe', 8, 1.3, 0], ['sarampo', 6, 0.5, 6]],
+        [['boato', 4, 2.2, 0], ['gripe', 9, 1.1, 2]],
+        [['polio', 4, 2.5, 0], ['sarampo', 12, 0.45, 5]],
+        [['gripe', 14, 0.9, 0], ['boato', 5, 2, 3]],
+        [['sarampo', 34, 0.32, 0]],
+        [['polio', 8, 1.8, 0], ['gripe', 12, 0.9, 3]],
+        [['boato', 7, 1.5, 0], ['sarampo', 20, 0.35, 4], ['polio', 6, 1.8, 6]],
+        [['gripe', 16, 0.7, 0], ['polio', 9, 1.6, 4], ['boato', 6, 2, 5], ['sarampo', 26, 0.3, 12]]
+      ]
+    },
+    2: {
+      nome: 'Comunidade ribeirinha', escola: 7, doses: 200,
+      caminho: [[4, -1], [4, 1], [7, 1], [7, 3], [1, 3], [1, 7], [7, 7], [7, 8]],
+      rio: [4, 5], // linhas de água; a rua cruza por uma ponte
+      cais: [[2.5, 4.5], [5, 4.5], [7.5, 4.5]], barcoAlcance: 2.4,
+      enfeites: {
+        '1,0': 'palafita', '6,0': 'arvore', '8,1': 'palafita', '2,1': 'arvore', '0,3': 'arvore', '5,2': 'palafita',
+        '8,6': 'arvore', '3,8': 'palafita', '0,8': 'arvore', '6,8': 'escola', '7,8': 'escola', '8,8': 'escola'
+      },
+      // Pontos de onde os mosquitos levantam voo, em linha reta até a escola.
+      voos: [[0, -1], [8, -1], [-1, 5]],
+      // Queda de energia: segundo da onda em que começa.
+      apagoes: { 2: 7, 4: 8, 6: 6, 7: 10, 9: 9 }, apagaoDura: 10,
+      ondas: [
+        [['gripe', 9, 1.2, 0]],
+        [['febre', 5, 1.8, 0, 0], ['sarampo', 6, 0.7, 5]],
+        [['sarampo', 18, 0.5, 0], ['gripe', 6, 1.2, 4]],
+        [['febre', 10, 1.2, 0, 1], ['boato', 4, 2, 3]],
+        [['gripe', 14, 0.9, 0], ['febre', 6, 1.5, 6, 2]],
+        [['febre', 8, 1, 0, 0], ['febre', 8, 1, 5, 1], ['boato', 4, 2, 2]],
+        [['sarampo', 30, 0.32, 0], ['polio', 4, 2, 4]],
+        [['febre', 14, 0.8, 0, 2], ['gripe', 14, 0.8, 3]],
+        [['polio', 7, 1.6, 0], ['febre', 12, 0.8, 4, 1], ['boato', 5, 1.8, 3]],
+        [['febre', 10, 0.8, 0, 0], ['febre', 10, 0.8, 4, 1], ['gripe', 14, 0.7, 2], ['polio', 7, 1.6, 6], ['sarampo', 20, 0.3, 14]]
+      ]
+    }
+  };
+  for (const [id, f] of Object.entries(FASES)) {
+    f.id = +id;
+    // Trechos retos do caminho, com distância acumulada.
+    f.trechos = []; f.extensao = 0;
+    for (let i = 1; i < f.caminho.length; i++) {
+      const [ax, ay] = f.caminho[i - 1], [bx, by] = f.caminho[i], c = Math.abs(bx - ax) + Math.abs(by - ay);
+      f.trechos.push({ ax, ay, dx: Math.sign(bx - ax), dy: Math.sign(by - ay), ini: f.extensao, c });
+      f.extensao += c;
+    }
+    f.ponto = (d) => {
+      d = Math.max(0, Math.min(f.extensao, d));
+      for (const t of f.trechos) if (d <= t.ini + t.c) { const k = d - t.ini; return { x: t.ax + t.dx * k, y: t.ay + t.dy * k, dx: t.dx, dy: t.dy }; }
+    };
+    f.naRua = {};
+    for (let d = 0; d <= f.extensao; d++) { const p = f.ponto(d); f.naRua[p.x + ',' + p.y] = d; }
+  }
+  const fase = (j) => FASES[j.fase];
+
+  // Melhorias permanentes, compradas com estrelas na tela de fases.
+  const MELHORIAS = {
+    estoque: { nome: 'Estoque inicial', texto: 'Comece com 40 doses a mais.', custo: 1 },
+    radio: { nome: 'Rádio comunitária', texto: 'Boatos calam as torres por 1 segundo a menos.', custo: 1 },
+    gerador: { nome: 'Gerador', texto: 'Uma vaga a mais na rede de frio.', custo: 2 },
+    bicicleta: { nome: 'Bicicleta', texto: 'O mutirão recarrega 10 segundos mais rápido.', custo: 2 }
+  };
 
   const REGRAS = {
     doses: 170, criancas: 20, cobertura: 50, frioBase: 4,
     crescimento: 0.26, mutiraoEspera: 40, mutiraoAlcance: 2.2, torreCalada: 3
   };
 
-  // Trechos retos do caminho, com distância acumulada.
-  const TRECHOS = [];
-  let total = 0;
-  for (let i = 1; i < CAMINHO.length; i++) {
-    const [ax, ay] = CAMINHO[i - 1], [bx, by] = CAMINHO[i];
-    const c = Math.abs(bx - ax) + Math.abs(by - ay);
-    TRECHOS.push({ ax, ay, dx: Math.sign(bx - ax), dy: Math.sign(by - ay), ini: total, c });
-    total += c;
-  }
-  const EXTENSAO = total;
-  const NA_RUA = {}; // "col,lin" -> distância no caminho
-  for (let d = 0; d <= EXTENSAO; d++) { const p = ponto(d); NA_RUA[p.x + ',' + p.y] = d; }
-
-  function ponto(d) {
-    d = Math.max(0, Math.min(EXTENSAO, d));
-    for (const t of TRECHOS) if (d <= t.ini + t.c) {
-      const k = d - t.ini;
-      return { x: t.ax + t.dx * k, y: t.ay + t.dy * k, dx: t.dx, dy: t.dy };
-    }
-  }
-
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  function novoJogo() {
+  // extras: { melhorias: { estoque: true... }, bonus: pontos de cobertura herdados da fase anterior }
+  function novoJogo(id = 1, extras = {}) {
+    const m = extras.melhorias || {}, ext = FASES[id].extensao;
     return {
-      doses: REGRAS.doses, criancas: REGRAS.criancas, cobertura: REGRAS.cobertura,
+      fase: id, mods: { frio: m.gerador ? 1 : 0, espera: m.bicicleta ? 10 : 0, calada: m.radio ? 1 : 0 },
+      barco: 0, apagao: 0, inicio: 0,
+      doses: (FASES[id].doses || REGRAS.doses) + (m.estoque ? 40 : 0), criancas: REGRAS.criancas, cobertura: REGRAS.cobertura + (extras.bonus || 0),
       onda: 0, emOnda: false, fim: null, tempo: 0, torres: [], inimigos: [], fila: [],
       resistencia: null, danoGripe: { sala: 0, familia: 0 }, escapou: 0, ondaPerfeita: true,
-      mapa: 2, dona: { d: 21, alvo: 21, espera: 0, vira: 1 }, mutirao: 0, eventos: [], seq: 0
+      mapa: 2, dona: { d: ext - 6, alvo: ext - 6, espera: 0, vira: 1 }, mutirao: 0, eventos: [], seq: 0
     };
   }
 
@@ -103,30 +141,43 @@
   const reintroducao = (j) => j.cobertura < 45 ? 3 : 0;
 
   function composicao(j) {
-    const base = ONDAS[j.onda].map((g) => g.slice());
+    const base = fase(j).ondas[j.onda].map((g) => g.slice());
     const volta = reintroducao(j);
     if (volta) base.push(['polio', volta, 2, 3]);
     return base;
   }
 
   function capacidadeFrio(j) {
-    return j.torres.reduce((s, t) => s + (t.tipo === 'ubs' ? TORRES.ubs.capacidade[t.nivel] : 0), REGRAS.frioBase);
+    return j.torres.reduce((s, t) => s + (t.tipo === 'ubs' ? TORRES.ubs.capacidade[t.nivel] : 0), REGRAS.frioBase + j.mods.frio);
   }
+  // A UBS fluvial protege as torres por perto das quedas de energia e as deixa mais rápidas.
+  function pertoDoBarco(j, t) {
+    const f = fase(j);
+    return !!f.cais && Math.hypot(t.x - f.cais[j.barco][0], t.y - f.cais[j.barco][1]) <= f.barcoAlcance;
+  }
+  function moverBarco(j, i) {
+    if (j.emOnda || j.fim || !fase(j).cais || i === j.barco) return false;
+    j.barco = i; atualizarFrio(j);
+    return true;
+  }
+  const haveraApagao = (j) => (fase(j).apagoes || {})[j.onda];
+
   // Marca quais torres têm refrigeração; as mais antigas têm prioridade.
   function atualizarFrio(j) {
-    const cap = capacidadeFrio(j);
+    const cap = j.apagao > 0 ? Math.floor(capacidadeFrio(j) / 2) : capacidadeFrio(j);
     let uso = 0;
     for (const t of j.torres) {
       const f = TORRES[t.tipo].frio;
-      t.ativa = !t.desligada && uso + f <= cap;
-      if (t.ativa) uso += f;
+      const barco = j.apagao > 0 && f > 0 && pertoDoBarco(j, t);
+      t.ativa = !t.desligada && (barco || uso + f <= cap);
+      if (t.ativa && !barco) uso += f;
     }
     j.frio = { uso, cap };
   }
 
   function podeConstruir(j, x, y) {
-    const k = x + ',' + y;
-    return x >= 0 && y >= 0 && x < COLS && y < LINS && !(k in NA_RUA) && !(k in ENFEITES) &&
+    const k = x + ',' + y, f = fase(j);
+    return x >= 0 && y >= 0 && x < COLS && y < LINS && !(k in f.naRua) && !(k in f.enfeites) && !(f.rio || []).includes(y) &&
       !j.torres.some((t) => t.x === x && t.y === y);
   }
   function construir(j, tipo, x, y) {
@@ -157,22 +208,25 @@
   function iniciarOnda(j) {
     if (j.emOnda || j.fim) return false;
     j.fila = [];
-    for (const [tipo, n, intervalo, atraso] of composicao(j))
-      for (let i = 0; i < n; i++) j.fila.push({ t: j.tempo + atraso + i * intervalo, tipo });
+    for (const [tipo, n, intervalo, atraso, origem] of composicao(j))
+      for (let i = 0; i < n; i++) j.fila.push({ t: j.tempo + atraso + i * intervalo, tipo, origem });
     j.fila.sort((a, b) => a.t - b.t);
-    j.emOnda = true; j.escapou = 0;
+    j.emOnda = true; j.escapou = 0; j.inicio = j.tempo; j.apagao = 0;
     j.danoGripe = { sala: 0, familia: 0 };
     for (const t of j.torres) t.nova = false;
     j.eventos.push({ e: 'onda' });
     return true;
   }
 
-  function criarInimigo(j, tipo) {
+  function criarInimigo(j, { tipo, origem }) {
+    const f = fase(j), ent = f.caminho[0];
     const def = INIMIGOS[tipo];
     // Boato não é doença: imunidade coletiva não o enfraquece.
     const fator = tipo === 'boato' ? 1 : 1 - imunidade(j.cobertura);
     const vida = def.vida * (1 + REGRAS.crescimento * j.onda) * fator;
-    j.inimigos.push({ id: ++j.seq, tipo, vida, max: vida, d: 0, x: 1, y: -1, lento: 0, fator: 1, marca: 0, dor: 0 });
+    const e = { id: ++j.seq, tipo, vida, max: vida, d: 0, x: ent[0], y: ent[1], lento: 0, fator: 1, marca: 0, dor: 0 };
+    if (def.voa) { const [x, y] = f.voos[origem || 0]; Object.assign(e, { x, y, x0: x, y0: y, voo: 0 }); }
+    j.inimigos.push(e);
   }
 
   function ferir(j, e, qtd, fonte) {
@@ -196,12 +250,13 @@
     e.lento = Math.max(e.lento, tempo);
   }
 
+  const esperaMutirao = (j) => REGRAS.mutiraoEspera - j.mods.espera;
   const mutiraoPronto = (j) => j.emOnda && j.mutirao <= 0 && !j.fim;
   function mutirao(j) {
     if (!mutiraoPronto(j)) return false;
-    j.mutirao = REGRAS.mutiraoEspera;
+    j.mutirao = esperaMutirao(j);
     // Só age em volta da Dona Dose: o momento de chamar decide o resultado.
-    const c = ponto(j.dona.d), r = REGRAS.mutiraoAlcance;
+    const c = fase(j).ponto(j.dona.d), r = REGRAS.mutiraoAlcance;
     for (const e of j.inimigos) if (e.y >= -0.5 && dist(e, c) <= r) { ferir(j, e, 30 + 8 * j.onda, 'mutirao'); atrasar(e, 0.55, 3); }
     for (const t of j.torres) if (dist(t, c) <= r) t.calada = 0;
     j.eventos.push({ e: 'mutirao', x: c.x, y: c.y, r });
@@ -210,7 +265,7 @@
 
   // Dona Dose ronda o bairro sozinha: anda até um ponto sorteado da rua, para um pouco e segue.
   function rondar(j, dt) {
-    const h = j.dona, falta = h.alvo - h.d;
+    const h = j.dona, falta = h.alvo - h.d, f = fase(j), EXTENSAO = f.extensao;
     h.andando = Math.abs(falta) > 0.01;
     if (h.andando) h.d += Math.sign(falta) * Math.min(Math.abs(falta), 2.2 * dt);
     else if ((h.pausa = (h.pausa || 0) - dt) <= 0) {
@@ -219,7 +274,7 @@
       h.alvo = Math.max(2, Math.min(EXTENSAO - 1, h.d + (fora ? -passeio : passeio)));
       h.pausa = 0.4 + Math.random() * 1.2;
     }
-    const p = ponto(h.d); h.x = p.x; h.y = p.y;
+    const p = f.ponto(h.d); h.x = p.x; h.y = p.y;
     if (h.andando && p.dx) h.vira = p.dx * Math.sign(falta);
   }
 
@@ -227,19 +282,26 @@
     if (j.fim) return;
     j.tempo += dt;
 
-    const h = j.dona;
+    const h = j.dona, f = fase(j);
     rondar(j, dt);
     h.espera -= dt;
 
     if (!j.emOnda) return;
     j.mutirao = Math.max(0, j.mutirao - dt);
-    while (j.fila.length && j.fila[0].t <= j.tempo) criarInimigo(j, j.fila.shift().tipo);
+    const queda = haveraApagao(j), agora = j.tempo - j.inicio;
+    if (queda !== undefined && agora >= queda && agora - dt < queda) { j.apagao = f.apagaoDura; atualizarFrio(j); j.eventos.push({ e: 'apagao' }); }
+    else if (j.apagao > 0 && (j.apagao -= dt) <= 0) { j.apagao = 0; atualizarFrio(j); j.eventos.push({ e: 'luz' }); }
+    while (j.fila.length && j.fila[0].t <= j.tempo) criarInimigo(j, j.fila.shift());
 
     for (const e of j.inimigos) {
       e.lento -= dt; e.marca -= dt; e.dor -= dt;
-      e.d += INIMIGOS[e.tipo].vel * (e.lento > 0 ? e.fator : 1) * dt;
-      const p = ponto(e.d); e.x = p.x; e.y = p.y;
-      if (e.d >= EXTENSAO) {
+      const anda = INIMIGOS[e.tipo].vel * (e.lento > 0 ? e.fator : 1) * dt;
+      if (e.x0 !== undefined) { // voa em linha reta até a escola; d equivale à posição no caminho
+        const fim = f.caminho[f.caminho.length - 1], L = Math.hypot(fim[0] - e.x0, fim[1] - e.y0);
+        e.voo += anda; const k = Math.min(1, e.voo / L);
+        e.x = e.x0 + (fim[0] - e.x0) * k; e.y = e.y0 + (fim[1] - e.y0) * k; e.d = k * f.extensao;
+      } else { e.d += anda; const p = f.ponto(e.d); e.x = p.x; e.y = p.y; }
+      if (e.d >= f.extensao) {
         e.vida = 0; e.saiu = true; j.escapou++;
         j.criancas = Math.max(0, j.criancas - INIMIGOS[e.tipo].perda);
         j.cobertura = Math.max(0, j.cobertura - (e.tipo === 'boato' ? 4 : 1));
@@ -249,7 +311,7 @@
       if (e.tipo === 'boato' && e.vida > 0) for (const t of j.torres) {
         if (t.tipo === 'som' || t.folga > 0 || t.calada > 0 || dist(t, e) > 1.3) continue;
         const protegida = j.torres.some((s) => s.tipo === 'som' && s.ativa && dist(s, t) <= TORRES.som.alcance[s.nivel]);
-        if (!protegida) { t.calada = REGRAS.torreCalada; t.folga = REGRAS.torreCalada + 4; j.eventos.push({ e: 'calou', x: t.x, y: t.y }); }
+        if (!protegida) { t.calada = REGRAS.torreCalada - j.mods.calada; t.folga = REGRAS.torreCalada + 4; j.eventos.push({ e: 'calou', x: t.x, y: t.y }); }
       }
     }
 
@@ -264,7 +326,7 @@
     for (const t of j.torres) {
       t.calada -= dt; t.folga -= dt;
       if (!t.ativa || t.calada > 0) continue;
-      t.espera -= dt;
+      t.espera -= dt * (pertoDoBarco(j, t) ? 1.2 : 1);
       if (t.espera > 0) continue;
       const def = TORRES[t.tipo], n = t.nivel;
       if (t.tipo === 'ubs') {
@@ -295,7 +357,7 @@
   }
 
   function encerrarOnda(j) {
-    j.emOnda = false;
+    j.emOnda = false; j.apagao = 0; atualizarFrio(j);
     const perfeita = j.escapou === 0;
     const ganhoCob = 4 + (perfeita ? 2 : 0), ganhoDoses = 30 + 6 * j.onda;
     j.cobertura = Math.min(100, j.cobertura + ganhoCob);
@@ -306,11 +368,12 @@
     if (sala + familia > 0) { mutou = sala >= familia ? 'sala' : 'familia'; j.resistencia = mutou; }
     j.onda++;
     j.eventos.push({ e: 'ondaVencida', perfeita, ganhoCob, ganhoDoses, mutou });
-    if (j.onda >= ONDAS.length) { j.fim = 'vitoria'; j.eventos.push({ e: 'vitoria' }); }
+    if (j.onda >= fase(j).ondas.length) { j.fim = 'vitoria'; j.eventos.push({ e: 'vitoria' }); }
   }
 
   // Partidas salvas no mapa antigo (9 x 12): devolve as doses das torres, que não cabem no novo.
   function converter(j) {
+    j.fase = j.fase || 1; j.mods = j.mods || { frio: 0, espera: 0, calada: 0 }; j.barco = j.barco || 0; j.apagao = j.apagao || 0; j.inicio = j.inicio || 0;
     if (j.mapa === 2) return j;
     j.doses += j.torres.reduce((s, t) => s + t.gasto, 0);
     Object.assign(j, { mapa: 2, torres: [], inimigos: [], fila: [], emOnda: false, dona: novoJogo().dona });
@@ -321,9 +384,9 @@
   const estrelas = (j) => j.fim !== 'vitoria' ? 0 : j.cobertura >= 95 ? 3 : j.cobertura >= 80 ? 2 : 1;
 
   const api = {
-    COLS, LINS, CAMINHO, ENFEITES, NA_RUA, TORRES, INIMIGOS, ONDAS, REGRAS, EXTENSAO, ponto, novoJogo,
-    imunidade, reintroducao, composicao, atualizarFrio, capacidadeFrio, podeConstruir, construir, custoMelhoria,
-    melhorar, valorVenda, vender, alternar, iniciarOnda, mutirao, mutiraoPronto, passo, estrelas, converter
+    COLS, LINS, FASES, TORRES, INIMIGOS, REGRAS, MELHORIAS, fase, novoJogo, imunidade, reintroducao, composicao, atualizarFrio,
+    podeConstruir, construir, custoMelhoria, melhorar, valorVenda, vender, alternar, iniciarOnda, mutirao, mutiraoPronto, esperaMutirao,
+    moverBarco, pertoDoBarco, haveraApagao, passo, estrelas, converter
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Regras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

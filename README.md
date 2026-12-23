@@ -12,9 +12,16 @@ Abra `index.html` no navegador. Não há instalação nem etapa de build.
 - Dona Dose ronda as ruas sozinha e vacina quem estiver por perto.
 - **Mutirão** atinge e atrasa os inimigos em volta da Dona Dose e reativa as torres caladas por perto. O círculo tracejado mostra o alcance: espere ela chegar perto de um grupo.
 - Cada onda vencida aumenta a cobertura vacinal. A partir de 65%, 80% e 90%, as doenças chegam 10%, 20% e 30% mais fracas. Abaixo de 45%, a pólio volta.
+- As fases ficam num mapa do Brasil. Cada uma vale até três estrelas, que ativam melhorias permanentes, e parte da cobertura final passa para a fase seguinte.
 - Cada torre que usa refrigeração ocupa uma vaga da rede de frio. UBS ampliam a rede.
 - A gripe muda a cada onda e passa a resistir à torre que mais a atingiu.
 - Vencer dá uma estrela, com 80% de cobertura são duas e com 95%, três.
+
+## Fases
+
+1. **Bairro:** sarampo, gripe, pólio e boatos.
+2. **Comunidade ribeirinha:** mosquitos da febre amarela voam em linha reta até a escola, a energia cai em algumas ondas e a UBS fluvial muda de cais entre as ondas.
+3. **Escola, Fronteira e Metrópole:** planejadas.
 
 Atalhos: `1` a `5` escolhem torres, `espaço` chama a onda, `M` faz o mutirão, `P` pausa e `Esc` cancela.
 
@@ -24,9 +31,10 @@ A partida é salva no navegador entre as ondas.
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `regras.js` | Regras, torres, inimigos, ondas e números de equilíbrio |
+| `regras.js` | Regras, fases, torres, inimigos, ondas e números de equilíbrio |
 | `desenho.js` | Personagens e mapa, desenhados em canvas |
-| `interface.js` | Toques, painel, sons e laço principal |
+| `interface.js` | Toques, painel, tutorial, sons e laço principal |
+| `campanha.js` | Mapa de fases, estrelas, melhorias e progresso salvo |
 | `index.html` | Página e estilos |
 | `testes/simular.js` | Partidas automáticas para calibrar a dificuldade: `node testes/simular.js` |
 
@@ -42,5 +50,15 @@ Os fatos exibidos entre as ondas foram conferidos em 23/12/2026.
 - Esquema só com a vacina injetável: [Ministério da Saúde, 2026](https://www.gov.br/saude/pt-br/assuntos/saude-com-ciencia/noticias/2026/abril/vacina-inativada-poliomielite-vip-nao-causa-paralisia)
 - Conservação entre 2 °C e 8 °C: [Manual de Rede de Frio do PNI, 2025](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/guias-e-manuais/2025/rede-de-frio-pni.pdf)
 - Erradicação da varíola: [Biblioteca Virtual em Saúde, Ministério da Saúde](https://bvsms.saude.gov.br/cinco-vacinas-que-transformaram-a-historia-da-infectologia-e-salvaram-milhoes-de-vidas/)
+
+Fase ribeirinha:
+
+- UBS fluviais e dias de funcionamento: [Ministério da Saúde](https://www.gov.br/saude/pt-br/composicao/saps/ubsf)
+- Transmissão da febre amarela e papel dos macacos: [Ministério da Saúde, perguntas frequentes](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/f/febre-amarela/faq/faq)
+- Últimos casos urbanos em 1942: [Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/f/febre-amarela); Possas et al., 2018, [10.1590/0074-02760180278](https://doi.org/10.1590/0074-02760180278)
+- Vacina dez dias antes e proteção de 90% a 98%: [Febre amarela: guia para profissionais de saúde](https://bvsms.saude.gov.br/bvs/publicacoes/febre_amarela_guia_profissionais_saude.pdf)
+- Operação Gota: [Ministério da Saúde](https://www.gov.br/saude/pt-br/composicao/svsa/pni/operacao-gota/operacao-gota)
+
+O contorno do Brasil vem do Natural Earth (domínio público).
 
 As regras são uma simplificação para fins de jogo, não um modelo epidemiológico.
