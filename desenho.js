@@ -66,14 +66,14 @@
     }
     // Bandeirinhas na entrada do bairro
     const cores = ['#ff5a5f', '#ffc233', '#2f86e0', '#fff'];
-    g.strokeStyle = TINTA; g.lineWidth = 1; g.beginPath(); g.moveTo(22, 40); g.quadraticCurveTo(60, 58, 98, 40); g.stroke();
-    for (let i = 0; i < 7; i++) { const u = (i + .5) / 7, x = 22 + 76 * u, y = 40 + 36 * u * (1 - u); poli(g, [[x - 4, y], [x + 4, y], [x + 4, y + 9], [x, y + 6], [x - 4, y + 9]], cores[i % 4], 1); }
+    g.strokeStyle = TINTA; g.lineWidth = 1; g.beginPath(); g.moveTo(24, 12); g.quadraticCurveTo(60, 30, 96, 12); g.stroke();
+    for (let i = 0; i < 7; i++) { const u = (i + .5) / 7, x = 24 + 72 * u, y = 12 + 36 * u * (1 - u); poli(g, [[x - 4, y], [x + 4, y], [x + 4, y + 9], [x, y + 6], [x - 4, y + 9]], cores[i % 4], 1); }
     let i = 0;
     for (const [k, tipo] of Object.entries(R.ENFEITES)) {
       const [x, y] = k.split(',').map(Number), a = (x + .5) * T, b = (y + .5) * T;
       if (tipo === 'casa') casa(g, a, b, i++); else if (tipo === 'arvore') arvore(g, a, b);
     }
-    escola(g, 4.5 * T, 11.5 * T);
+    escola(g, 7.5 * T, 8.5 * T);
   }
 
   function torre(g, tipo, x, y, nivel, tempo, mira = -1.6) {

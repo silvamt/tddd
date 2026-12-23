@@ -5,10 +5,10 @@ const R = require('../regras.js');
 // Cada estratégia é uma ordem de compras: [tipo, coluna, linha] ou ['+', índice da torre].
 const ESTRATEGIAS = {
   'não constrói nada': [],
-  'só salas de vacina': [['sala', 2, 3], ['sala', 2, 1], ['sala', 6, 3], ['sala', 6, 4], ['sala', 2, 6], ['sala', 2, 7], ['sala', 6, 7], ['sala', 6, 9], ['+', 0], ['+', 1], ['+', 2], ['+', 3], ['+', 0], ['+', 1], ['+', 2], ['+', 3]],
-  'poucas torres': [['sala', 2, 3], ['sala', 6, 3], ['sala', 2, 6]],
-  'equilibrada': [['sala', 2, 3], ['sala', 6, 3], ['familia', 2, 1], ['ubs', 3, 6], ['som', 5, 4], ['familia', 6, 4], ['lab', 4, 4], ['+', 2], ['+', 0], ['+', 5], ['som', 2, 6], ['lab', 4, 6], ['+', 6], ['+', 3], ['+', 1], ['+', 2], ['+', 5], ['+', 9], ['+', 6], ['familia', 6, 7], ['+', 11]],
-  'sem carro de som': [['sala', 2, 3], ['sala', 6, 3], ['familia', 2, 1], ['ubs', 3, 6], ['familia', 6, 4], ['lab', 4, 4], ['+', 2], ['+', 0], ['+', 4], ['lab', 4, 6], ['+', 5], ['+', 3], ['+', 1], ['+', 2], ['+', 4], ['+', 5]]
+  'só salas de vacina': [['sala', 2, 2], ['sala', 6, 2], ['sala', 6, 3], ['sala', 2, 3], ['sala', 2, 5], ['sala', 6, 5], ['sala', 4, 5], ['sala', 4, 3], ...[0, 1, 2, 3, 0, 1, 2, 3].map((i) => ['+', i])],
+  'poucas torres': [['sala', 2, 2], ['sala', 6, 2], ['sala', 2, 5]],
+  'equilibrada': [['sala', 2, 2], ['sala', 6, 3], ['familia', 2, 0], ['ubs', 3, 7], ['som', 5, 3], ['familia', 6, 2], ['lab', 4, 3], ['+', 2], ['+', 0], ['+', 5], ['som', 2, 3], ['lab', 4, 5], ['+', 6], ['+', 3], ['+', 1], ['+', 2], ['+', 5], ['+', 9], ['+', 6], ['familia', 2, 5], ['+', 11]],
+  'sem carro de som': [['sala', 2, 2], ['sala', 6, 3], ['familia', 2, 0], ['ubs', 3, 7], ['familia', 6, 2], ['lab', 4, 3], ['+', 2], ['+', 0], ['+', 4], ['lab', 4, 5], ['+', 5], ['+', 3], ['+', 1], ['+', 2], ['+', 4], ['+', 5]]
 };
 
 function jogar(compras, heroina) {
@@ -32,7 +32,7 @@ function jogar(compras, heroina) {
       R.passo(j, 1 / 30);
       if (n++ % 15 === 0) comprar();
       if (heroina && j.inimigos.length >= 6) R.mutirao(j);
-      if (heroina) { const f = j.inimigos.reduce((m, e) => Math.max(m, e.d), 0); if (f > 14) j.dona.alvo = Math.min(31, f + 0.5); }
+      if (heroina) { const f = j.inimigos.reduce((m, e) => Math.max(m, e.d), 0); if (f > 11) j.dona.alvo = Math.min(R.EXTENSAO - 2, f + 0.5); }
       if (n > 30 * 400) throw new Error('onda sem fim');
       j.eventos.length = 0;
     }

@@ -64,14 +64,14 @@ button.forte{background:var(--sol)}
 </section>
 
 <style>
-#painel{background:var(--painel);border-top:3px solid var(--tinta);padding:8px 10px max(8px,env(safe-area-inset-bottom));display:grid;gap:8px}
+#painel{background:var(--painel);border-top:3px solid var(--tinta);padding:8px 10px max(8px,env(safe-area-inset-bottom));display:grid;gap:7px}
 #loja{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#loja button{padding:2px 1px 4px;line-height:1.05;font-size:13px;min-height:78px;display:grid;justify-items:center;align-content:space-between}
-#loja canvas{width:44px;height:44px}
+#loja button{padding:2px 1px 4px;line-height:1.05;font-size:13px;min-height:72px;display:grid;justify-items:center;align-content:space-between}
+#loja canvas{width:36px;height:36px}
 #loja b{font-size:15px;font-weight:800}
 #loja button[aria-pressed=true]{background:var(--sol);box-shadow:inset 0 0 0 2px var(--tinta)}
 #loja button.caro{opacity:.5}
-#info{min-height:58px;display:grid;align-content:center;font-size:15px;line-height:1.25}
+#info{min-height:42px;display:grid;align-content:center;font-size:15px;line-height:1.25}
 #info b{font-weight:800}
 /* Loja e ações da torre ocupam o mesmo lugar, para o mapa não mudar de tamanho. */
 #troca{display:grid}#troca>*{grid-area:1/1}
@@ -90,7 +90,7 @@ button.forte{background:var(--sol)}
   #loja{grid-template-columns:repeat(3,minmax(0,1fr))}#loja button{min-height:104px;font-size:15px}#loja canvas{width:60px;height:60px}
   #info{min-height:92px;font-size:17px}#acoes{align-self:start}#acoes button{min-height:64px}
 }
-@media (max-height:640px) and (max-width:819px){#loja canvas{width:32px;height:32px}#loja button{min-height:62px}#info{min-height:54px;font-size:14px}}
+@media (max-height:640px) and (max-width:819px){#loja canvas{width:28px;height:28px}#loja button{min-height:62px}#info{min-height:38px;font-size:14px}}
 </style>
 <section id="painel">
   <div id="info" aria-live="polite"></div>

@@ -2,14 +2,13 @@
 (function (raiz) {
   'use strict';
 
-  const COLS = 9, LINS = 12;
+  const COLS = 9, LINS = 9;
   // Trajeto dos inimigos, em casas do mapa (coluna, linha).
-  const CAMINHO = [[1, -1], [1, 2], [7, 2], [7, 5], [1, 5], [1, 8], [7, 8], [7, 10], [4, 10], [4, 11]];
+  const CAMINHO = [[1, -1], [1, 1], [7, 1], [7, 4], [1, 4], [1, 6], [7, 6], [7, 8]];
   // Casas ocupadas por moradias, árvores e pela escola: não dá para construir.
   const ENFEITES = {
-    '0,0': 'casa', '3,0': 'casa', '5,0': 'arvore', '7,0': 'casa', '8,3': 'arvore', '0,4': 'casa',
-    '4,3': 'arvore', '8,6': 'casa', '0,7': 'arvore', '4,7': 'casa', '0,10': 'casa', '1,11': 'arvore',
-    '3,11': 'escola', '4,11': 'escola', '5,11': 'escola', '7,11': 'casa'
+    '3,0': 'casa', '5,0': 'arvore', '8,0': 'casa', '4,2': 'arvore', '0,3': 'casa', '8,3': 'arvore',
+    '8,5': 'casa', '0,7': 'casa', '4,8': 'casa', '1,8': 'arvore', '6,8': 'escola', '7,8': 'escola', '8,8': 'escola'
   };
 
   const TORRES = {
@@ -64,7 +63,7 @@
 
   const REGRAS = {
     doses: 170, criancas: 20, cobertura: 50, frioBase: 4,
-    crescimento: 0.32, mutiraoEspera: 28, torreCalada: 3
+    crescimento: 0.26, mutiraoEspera: 28, torreCalada: 3
   };
 
   // Trechos retos do caminho, com distância acumulada.
@@ -95,7 +94,7 @@
       doses: REGRAS.doses, criancas: REGRAS.criancas, cobertura: REGRAS.cobertura,
       onda: 0, emOnda: false, fim: null, tempo: 0, torres: [], inimigos: [], fila: [],
       resistencia: null, danoGripe: { sala: 0, familia: 0 }, escapou: 0, ondaPerfeita: true,
-      dona: { d: 27, alvo: 27, espera: 0, vira: 1 }, mutirao: 0, eventos: [], seq: 0
+      mapa: 2, dona: { d: 21, alvo: 21, espera: 0, vira: 1 }, mutirao: 0, eventos: [], seq: 0
     };
   }
 
@@ -303,12 +302,21 @@
     if (j.onda >= ONDAS.length) { j.fim = 'vitoria'; j.eventos.push({ e: 'vitoria' }); }
   }
 
+  // Partidas salvas no mapa antigo (9 x 12): devolve as doses das torres, que não cabem no novo.
+  function converter(j) {
+    if (j.mapa === 2) return j;
+    j.doses += j.torres.reduce((s, t) => s + t.gasto, 0);
+    Object.assign(j, { mapa: 2, torres: [], inimigos: [], fila: [], emOnda: false, dona: novoJogo().dona });
+    atualizarFrio(j);
+    return j;
+  }
+
   const estrelas = (j) => j.fim !== 'vitoria' ? 0 : j.cobertura >= 95 ? 3 : j.cobertura >= 80 ? 2 : 1;
 
   const api = {
     COLS, LINS, CAMINHO, ENFEITES, NA_RUA, TORRES, INIMIGOS, ONDAS, REGRAS, EXTENSAO, ponto, novoJogo,
     imunidade, reintroducao, composicao, atualizarFrio, capacidadeFrio, podeConstruir, construir, custoMelhoria,
-    melhorar, valorVenda, vender, alternar, iniciarOnda, mutirao, mutiraoPronto, moverDona, passo, estrelas
+    melhorar, valorVenda, vender, alternar, iniciarOnda, mutirao, mutiraoPronto, moverDona, passo, estrelas, converter
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Regras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,7 +22,7 @@
 
   // ---------- Partida salva (entre ondas) ----------
   const guardar = () => { try { J.fim ? localStorage.removeItem(CHAVE) : localStorage.setItem(CHAVE, JSON.stringify({ ...J, eventos: [] })); } catch (e) { /* sem armazenamento */ } };
-  const salva = () => { try { const s = JSON.parse(localStorage.getItem(CHAVE)); return s && s.torres && (s.onda > 0 || s.torres.length) ? s : null; } catch (e) { return null; } };
+  const salva = () => { try { const s = JSON.parse(localStorage.getItem(CHAVE)); return s && s.torres && (s.onda > 0 || s.torres.length) ? R.converter(s) : null; } catch (e) { return null; } };
 
   // ---------- Sons ----------
   let audio = null;
@@ -43,7 +43,7 @@
   const W = R.COLS * T, H = R.LINS * T;
   let esc = 1;
   function ajustar() {
-    const p = $('palco'), l = Math.min(p.clientWidth - 12, (p.clientHeight - 12) * W / H), dpr = Math.min(devicePixelRatio || 1, 3);
+    const p = $('palco'), l = Math.min(p.clientWidth - 8, (p.clientHeight - 8) * W / H), dpr = Math.min(devicePixelRatio || 1, 3);
     if (l < 50) return;
     tela.style.width = l + 'px'; tela.style.height = l * H / W + 'px';
     esc = l * dpr / W;
@@ -266,7 +266,7 @@
   }
 
   function comecar(dados) {
-    if (dados && dados.J) { J = dados.J; J.eventos = []; }
+    if (dados && dados.J) { J = R.converter(dados.J); J.eventos = []; }
     const s = !dados?.J && salva();
     if (s) cartaz('Defesa do bairro', '', `Continuar na onda ${s.onda + 1}`, () => { J = s; }, 'Começar de novo', recomecar);
     else if (dados?.J && !J.fim) { aberto = false; $('cartaz').hidden = true; pausar(true); }
