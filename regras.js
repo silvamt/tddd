@@ -63,7 +63,7 @@
 
   const REGRAS = {
     doses: 170, criancas: 20, cobertura: 50, frioBase: 4,
-    crescimento: 0.26, mutiraoEspera: 28, torreCalada: 3
+    crescimento: 0.26, mutiraoEspera: 40, mutiraoAlcance: 2.2, torreCalada: 3
   };
 
   // Trechos retos do caminho, com distância acumulada.
@@ -180,7 +180,7 @@
     if (e.marca > 0) qtd *= 1.3;
     if (e.tipo === 'boato' && fonte !== 'som' && fonte !== 'mutirao') qtd *= 0.4;
     if (e.tipo !== 'boato' && fonte === 'som') qtd *= 0.12;
-    if (e.tipo === 'polio' && fonte !== 'lab' && fonte !== 'mutirao') qtd = Math.max(qtd * 0.25, qtd - INIMIGOS.polio.couraca);
+    if (e.tipo === 'polio' && fonte !== 'lab') qtd = Math.max(qtd * 0.25, qtd - INIMIGOS.polio.couraca);
     if (e.tipo === 'gripe') {
       if (fonte in j.danoGripe) j.danoGripe[fonte] += qtd;
       if (j.resistencia === fonte) qtd *= 0.5;
@@ -200,9 +200,11 @@
   function mutirao(j) {
     if (!mutiraoPronto(j)) return false;
     j.mutirao = REGRAS.mutiraoEspera;
-    for (const e of j.inimigos) if (e.y >= -0.5) { ferir(j, e, 35 + 11 * j.onda, 'mutirao'); atrasar(e, 0.45, 4); }
-    for (const t of j.torres) t.calada = 0;
-    j.eventos.push({ e: 'mutirao' });
+    // Só age em volta da Dona Dose: a posição dela decide o resultado.
+    const c = ponto(j.dona.d), r = REGRAS.mutiraoAlcance;
+    for (const e of j.inimigos) if (e.y >= -0.5 && dist(e, c) <= r) { ferir(j, e, 30 + 8 * j.onda, 'mutirao'); atrasar(e, 0.55, 3); }
+    for (const t of j.torres) if (dist(t, c) <= r) t.calada = 0;
+    j.eventos.push({ e: 'mutirao', x: c.x, y: c.y, r });
     return true;
   }
 

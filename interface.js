@@ -17,7 +17,7 @@
 
   let J = R.novoJogo();
   let compra = null, foco = null, vel = 1, pausado = false, aberto = true, somLigado = true, relogio = 0;
-  let efeitos = [], brilho = 0, tremor = 0, infoAtual = '', acoesAtual = '';
+  let efeitos = [], tremor = 0, infoAtual = '', acoesAtual = '';
   const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   // ---------- Partida salva (entre ondas) ----------
@@ -69,6 +69,9 @@
       g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.roundRect(foco.x * T + 1, foco.y * T + 1, 38, 38, 8); g.stroke();
     }
     const h = J.dona, ph = R.ponto(h.d);
+    if (R.mutiraoPronto(J)) { // Área que o mutirão alcança, quando está pronto
+      g.setLineDash([3, 6]); g.lineWidth = 2; g.strokeStyle = '#ffc233'; g.beginPath(); g.arc(px(ph.x), px(ph.y), R.REGRAS.mutiraoAlcance * T, 0, 7); g.stroke(); g.setLineDash([]);
+    }
     if (Math.abs(h.alvo - h.d) > .05) { const a = R.ponto(h.alvo); g.lineWidth = 2.5; g.strokeStyle = '#ffc233'; g.beginPath(); g.ellipse(px(a.x), px(a.y) + 8, 11, 5, 0, 0, 7); g.stroke(); }
 
     // Quem está mais embaixo na tela aparece na frente.
@@ -102,14 +105,13 @@
         else D.bola(g, x, y, 3.4, D.COR[f.tipo], 1.2);
       } else if (f.e === 'pulso') {
         g.lineWidth = 5 * (1 - k) + 1; g.strokeStyle = D.COR[f.tipo]; g.beginPath(); g.arc(px(f.x), px(f.y), f.r * T * Math.min(1, .3 + k), 0, 7); g.stroke();
+      } else if (f.e === 'mutirao') {
+        g.beginPath(); g.arc(px(f.x), px(f.y), f.r * T * Math.min(1, .25 + k * 1.2), 0, 7); g.fillStyle = 'rgba(255,194,51,.4)'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke();
       } else if (f.e === 'curado') {
         for (let i = 0; i < 6; i++) { const a = i * 1.05 + f.x; D.bola(g, px(f.x) + Math.cos(a) * 22 * k, px(f.y) + Math.sin(a) * 22 * k, 3 * (1 - k) + .5, i % 2 ? '#ffc233' : '#fff', 0); }
       }
       if (f.txt) { g.font = '800 14px "Baloo 2", sans-serif'; g.textAlign = 'center'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeStyle = D.TINTA; g.fillStyle = f.cor || '#fff'; const y = px(f.y) - 14 - 16 * k; g.strokeText(f.txt, px(f.x), y); g.fillText(f.txt, px(f.x), y); }
       g.globalAlpha = 1;
-    }
-    if (brilho > 0) { // Mutirão: a onda de cuidado sobe da escola até a entrada
-      const y = H * brilho / .8; g.fillStyle = 'rgba(255,194,51,.35)'; g.fillRect(0, y, W, 70); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(0, y, W, 5);
     }
   }
 
@@ -126,7 +128,7 @@
       case 'doses': novo(.9, { txt: '+' + ev.v, cor: '#ffc233' }); break;
       case 'calou': novo(1, { txt: 'Boato!', cor: '#ffb3b5' }); bip('calou', [200, 150], 'square', .03); break;
       case 'escapou': tremor = .3; novo(1, { txt: ev.tipo === 'boato' ? '−4% cobertura' : '−' + R.INIMIGOS[ev.tipo].perda, cor: '#ffb3b5', y: ev.y - .6 }); bip('escapou', [220, 165, 110], 'square', .05); break;
-      case 'mutirao': brilho = .8; bip('mutirao', [523, 659, 784, 1047], 'triangle', .08); break;
+      case 'mutirao': novo(.7); bip('mutirao', [523, 659, 784, 1047], 'triangle', .08); break;
       case 'ondaVencida': {
         const mut = ev.mutou ? `A gripe mutou e resiste mais à ${R.TORRES[ev.mutou].nome.toLowerCase()}. ` : '';
         if (!J.fim) faixa(ev.perfeita ? 'Onda perfeita!' : 'Onda vencida!', `+${ev.ganhoCob}% de cobertura, +${ev.ganhoDoses} doses. ${mut}<br><i>${FATOS[(J.onda - 1) % FATOS.length]}</i>`, 7);
@@ -259,7 +261,7 @@
     if (!pausado && !aberto) { let resta = dt * vel; while (resta > 0) { const p = Math.min(resta, 1 / 60); R.passo(J, p); resta -= p; } }
     const evs = J.eventos; J.eventos = []; evs.forEach(tratar);
     if (!pausado) { efeitos.forEach((f) => { f.t += dt * Math.min(vel, 2); }); efeitos = efeitos.filter((f) => f.t < f.dur); }
-    brilho = Math.max(0, brilho - dt); tremor = Math.max(0, tremor - dt);
+    tremor = Math.max(0, tremor - dt);
     if (foco && !J.torres.includes(foco)) foco = null;
     if (conta++ % 6 === 0) painel();
     desenhar(); requestAnimationFrame(quadro);

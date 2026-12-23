@@ -11,7 +11,10 @@ const ESTRATEGIAS = {
   'sem carro de som': [['sala', 2, 2], ['sala', 6, 3], ['familia', 2, 0], ['ubs', 3, 7], ['familia', 6, 2], ['lab', 4, 3], ['+', 2], ['+', 0], ['+', 4], ['lab', 4, 5], ['+', 5], ['+', 3], ['+', 1], ['+', 2], ['+', 4], ['+', 5]]
 };
 
-function jogar(compras, heroina) {
+// Quantos inimigos o mutirão pegaria agora.
+const alcancados = (j) => j.inimigos.filter((e) => Math.hypot(e.x - j.dona.x, e.y - j.dona.y) <= (R.REGRAS.mutiraoAlcance || 99)).length;
+
+function jogar(compras, heroina, comMutirao) {
   const j = R.novoJogo(), fila = compras.slice(), hist = [];
   const comprar = () => {
     while (fila.length) {
@@ -31,7 +34,7 @@ function jogar(compras, heroina) {
     while (j.emOnda) {
       R.passo(j, 1 / 30);
       if (n++ % 15 === 0) comprar();
-      if (heroina && j.inimigos.length >= 6) R.mutirao(j);
+      if (comMutirao && alcancados(j) >= 5) R.mutirao(j);
       if (heroina) { const f = j.inimigos.reduce((m, e) => Math.max(m, e.d), 0); if (f > 11) j.dona.alvo = Math.min(R.EXTENSAO - 2, f + 0.5); }
       if (n > 30 * 400) throw new Error('onda sem fim');
       j.eventos.length = 0;
@@ -41,7 +44,7 @@ function jogar(compras, heroina) {
   return { fim: j.fim, onda: j.onda, estrelas: R.estrelas(j), doses: j.doses, hist };
 }
 
-for (const [nome, c] of Object.entries(ESTRATEGIAS)) for (const h of [false, true]) {
-  const r = jogar(c, h);
-  console.log(`${nome}${h ? ' + Dona Dose' : ''}: ${r.fim} (ondas ${r.onda}, estrelas ${r.estrelas}, sobra ${r.doses})\n   crianças/cobertura: ${r.hist.join(' ')}`);
+for (const [nome, c] of Object.entries(ESTRATEGIAS)) for (const [rotulo, h, m] of [['', false, false], [' + Dona Dose', true, false], [' + Dona Dose e mutirão', true, true]]) {
+  const r = jogar(c, h, m);
+  console.log(`${nome}${rotulo}: ${r.fim} (ondas ${r.onda}, estrelas ${r.estrelas}, sobra ${r.doses})\n   crianças/cobertura: ${r.hist.join(' ')}`);
 }
