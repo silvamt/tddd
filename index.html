@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Defesa do bairro</title>
-<meta name="claude:search" content="Jogo de tower defense sobre vacinação, em português. A jogadora constrói salas de vacina, UBS e outras torres num bairro brasileiro ilustrado e impede que sarampo, gripe, pólio e boatos cheguem à escola, com a ajuda de uma capivara agente de saúde. Tem mapa de fases pelo Brasil, incluindo uma comunidade ribeirinha com UBS fluvial. Funciona no celular.">
+<meta name="claude:search" content="Jogo de tower defense sobre vacinação, em português. A jogadora constrói salas de vacina, UBS e outras torres num bairro brasileiro ilustrado e impede que sarampo, gripe, pólio e boatos cheguem à escola, com a ajuda de uma capivara agente de saúde. Tem mapa de fases pelo Brasil, do bairro à metrópole, passando por comunidade ribeirinha, escola e fronteira. Funciona no celular.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
@@ -33,6 +33,9 @@ button.forte{background:var(--sol)}
 #menu svg{display:block;margin:auto}
 #cob{grid-column:1/-1;height:16px;border-radius:9px;background:#2b1d3a;position:relative;overflow:hidden}
 #cob i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff5a5f,#ffc233 65%,#3ec47a 90%);background-size:var(--larg,300px) 100%;transition:width .5s}
+#placar #pesquisa{grid-column:1/-1;height:18px;border-radius:9px;background:#2b1d3a;position:relative;overflow:hidden;font-size:13px;line-height:18px;text-align:center;font-weight:700}
+#pesquisa i{position:absolute;inset:0 auto 0 0;background:#6c5ce0;transition:width .3s}
+#pTxt{position:relative}
 #cob u{position:absolute;top:0;bottom:0;width:2px;background:#fff9}
 </style>
 <header id="placar">
@@ -42,6 +45,7 @@ button.forte{background:var(--sol)}
   <div><b id="cobTxt">50%</b><span id="imune">cobertura</span></div>
   <button id="menu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 6h14M4 11h14M4 16h14"/></svg></button>
   <div id="cob" role="img" aria-label="Cobertura vacinal"><i></i><u style="left:65%"></u><u style="left:80%"></u><u style="left:90%"></u></div>
+  <div id="pesquisa" hidden><i></i><span id="pTxt"></span></div>
 </header>
 
 <style>
@@ -64,7 +68,8 @@ button.forte{background:var(--sol)}
 
 <style>
 #painel{background:var(--painel);border-top:3px solid var(--tinta);padding:8px 10px max(8px,env(safe-area-inset-bottom));display:grid;gap:7px}
-#loja{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#loja{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px}
+#loja.seis{gap:4px}#loja.seis button{font-size:12px;hyphens:manual}
 #loja button{padding:2px 1px 4px;line-height:1.05;font-size:13px;min-height:72px;display:grid;justify-items:center;align-content:space-between}
 #loja canvas{width:36px;height:36px}
 #loja b{font-size:15px;font-weight:800}
@@ -86,7 +91,7 @@ button.forte{background:var(--sol)}
   #placar b{font-size:26px}#placar div{font-size:15px}
   #palco{grid-column:1;grid-row:2}
   #painel{grid-column:2;grid-row:1/3;border-top:0;border-left:3px solid var(--tinta);padding:20px;align-content:center;gap:16px}
-  #loja{grid-template-columns:repeat(3,minmax(0,1fr))}#loja button{min-height:104px;font-size:15px}#loja canvas{width:60px;height:60px}
+  #loja{grid-template-columns:repeat(3,minmax(0,1fr))}#loja button,#loja.seis button{min-height:104px;font-size:15px}#loja canvas{width:60px;height:60px}
   #info{min-height:92px;font-size:17px}#acoes{align-self:start}#acoes button{min-height:64px}
 }
 @media (max-height:640px) and (max-width:819px){#loja canvas{width:28px;height:28px}#loja button{min-height:62px}#info{min-height:38px;font-size:14px}}

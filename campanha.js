@@ -5,9 +5,9 @@
   const PONTOS = [
     { id: 1, nome: 'Bairro', x: 284, y: 146, texto: 'Sarampo, gripe, pólio e boatos avançam até a escola. Comece por aqui.' },
     { id: 2, nome: 'Comunidade ribeirinha', x: 92, y: 80, texto: 'Mosquitos da febre amarela voam fora da rua, a energia cai, e a UBS fluvial navega vacinando e protegendo as margens.' },
-    { id: 3, nome: 'Escola', x: 212, y: 172, texto: 'HPV e meningite.' },
-    { id: 4, nome: 'Fronteira', x: 138, y: 200, texto: 'Sarampo importado e duas entradas.' },
-    { id: 5, nome: 'Metrópole', x: 224, y: 238, texto: 'Um vírus novo, sem vacina no começo.' }
+    { id: 3, nome: 'Escola', x: 212, y: 172, texto: 'O HPV anda invisível até o laboratório achá-lo, e a meningite é rara, mas muito grave.' },
+    { id: 4, nome: 'Fronteira', x: 138, y: 200, texto: 'Duas entradas, sarampo importado que gera surtos e uma torre nova: o bloqueio vacinal.' },
+    { id: 5, nome: 'Metrópole', x: 224, y: 238, texto: 'Um vírus novo, sem vacina: resista até os laboratórios terminarem a pesquisa.' }
   ];
   let dados = { estrelas: {}, cobertura: {}, melhorias: {} }, atual = 1, acoes = {}, podeVoltar = false;
   try { dados = { ...dados, ...JSON.parse(localStorage.getItem(CHAVE)) }; } catch (e) { /* sem armazenamento */ }

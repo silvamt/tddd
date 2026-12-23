@@ -13,11 +13,20 @@ const ESTRATEGIAS = { 1: {
   'só salas de vacina': [['sala', 6, 2], ['sala', 3, 2], ['sala', 2, 6], ['sala', 6, 6], ['sala', 5, 6], ['sala', 2, 2], ...[0, 1, 2, 3, 0, 1, 2, 3].map((i) => ['+', i])],
   'ignora os mosquitos': [['sala', 2, 2], ['familia', 0, 2], ['ubs', 0, 0], ['sala', 0, 6], ['som', 3, 2], ['lab', 1, 2], ['+', 1], ['+', 0], ['familia', 2, 6], ['+', 3], ['lab', 0, 7], ['+', 2], ['+', 0], ['+', 1]],
   'equilibrada': [['sala', 6, 2], ['familia', 3, 2], ['ubs', 0, 0], ['sala', 6, 6], ['som', 4, 2], ['familia', 5, 6], ['lab', 4, 6], ['+', 0], ['+', 3], ['+', 5], ['som', 7, 6], ['+', 6], ['lab', 3, 6], ['+', 2], ['+', 1], ['+', 0], ['+', 3], ['+', 5], ['+', 6], ['+', 8]]
+}, 3: {
+  'sem laboratório': [['sala', 3, 2], ['sala', 5, 2], ['familia', 5, 4], ['ubs', 1, 0], ['som', 3, 4], ['sala', 5, 6], ['familia', 3, 6], ['+', 0], ['+', 1], ['+', 2], ['+', 6], ['+', 5], ['+', 0], ['+', 1], ['+', 2]],
+  'equilibrada': [['sala', 3, 2], ['lab', 4, 4], ['ubs', 1, 0], ['familia', 5, 2], ['som', 3, 4], ['familia', 5, 4], ['+', 0], ['+', 3], ['+', 1], ['sala', 5, 6], ['+', 5], ['lab', 3, 6], ['+', 1], ['+', 2], ['+', 9], ['som', 7, 6], ['+', 3], ['+', 5], ['+', 9]]
+}, 4: {
+  'sem bloqueio': [['sala', 2, 2], ['sala', 6, 2], ['familia', 4, 4], ['ubs', 0, 1], ['som', 3, 4], ['lab', 5, 4], ['+', 0], ['+', 1], ['+', 2], ['familia', 3, 6], ['+', 5], ['som', 5, 6], ['+', 3], ['lab', 5, 7], ['+', 2], ['+', 5], ['+', 7]],
+  'equilibrada': [['sala', 2, 2], ['sala', 6, 2], ['familia', 4, 4], ['bloqueio', 3, 6], ['ubs', 0, 1], ['som', 5, 4], ['familia', 5, 6], ['+', 0], ['+', 1], ['+', 2], ['lab', 3, 4], ['+', 6], ['+', 3], ['+', 4], ['som', 3, 7], ['lab', 5, 7], ['+', 2], ['+', 6], ['+', 10]]
+}, 5: {
+  'sem pesquisa': [['sala', 6, 2], ['sala', 6, 4], ['familia', 5, 4], ['ubs', 0, 2], ['som', 5, 2], ['bloqueio', 6, 6], ['familia', 2, 6], ['+', 2], ['+', 0], ['+', 1], ['+', 5], ['+', 6], ['som', 3, 6], ['+', 2], ['+', 0], ['+', 1]],
+  'equilibrada': [['sala', 6, 2], ['lab', 6, 4], ['familia', 5, 4], ['ubs', 0, 2], ['som', 5, 2], ['bloqueio', 6, 6], ['lab', 3, 6], ['+', 1], ['+', 2], ['+', 0], ['som', 2, 6], ['familia', 3, 4], ['+', 6], ['+', 1], ['+', 4], ['+', 10], ['+', 5], ['+', 6], ['familia', 5, 6]]
 } };
 
 
 // Quantos inimigos o mutirão pegaria agora.
-const alcancados = (j) => j.inimigos.filter((e) => Math.hypot(e.x - j.dona.x, e.y - j.dona.y) <= (R.REGRAS.mutiraoAlcance || 99)).length;
+const alcancados = (j) => j.inimigos.filter((e) => Math.hypot(e.x - R.posDona(j).x, e.y - R.posDona(j).y) <= R.REGRAS.mutiraoAlcance).length;
 
 function jogar(fase, compras, heroina, comMutirao, extras) {
   const j = R.novoJogo(fase, extras), fila = compras.slice();
@@ -51,8 +60,9 @@ function jogar(fase, compras, heroina, comMutirao, extras) {
 // Dona Dose anda ao acaso, então cada estratégia joga várias partidas.
 // EXTRAS=1 simula quem chega com melhorias e cobertura herdada.
 const EXTRAS = process.env.EXTRAS ? { bonus: 10, melhorias: { estoque: true, gerador: true } } : {};
-const N = 40, media = (v) => (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1);
-for (const fase of [1, 2]) for (const [nome, c] of Object.entries(ESTRATEGIAS[fase])) for (const [rotulo, h, m] of [['', false, false], [' + Dona Dose', true, false], [' + Dona Dose e mutirão', true, true]]) {
+const N = +process.env.N || 40, media = (v) => (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1);
+// node testes/simular.js 3 4  simula só essas fases
+for (const fase of process.argv.length > 2 ? process.argv.slice(2).map(Number) : [1, 2, 3, 4, 5]) for (const [nome, c] of Object.entries(ESTRATEGIAS[fase])) for (const [rotulo, h, m] of [['', false, false], [' + Dona Dose', true, false], [' + Dona Dose e mutirão', true, true]]) {
   const r = Array.from({ length: N }, () => jogar(fase, c, h, m, EXTRAS));
   console.log(`Fase ${fase}, ${nome}${rotulo}: vence ${Math.round(100 * r.filter((x) => x.fim === 'vitoria').length / N)}%, ondas ${media(r.map((x) => x.onda))}, estrelas ${media(r.map((x) => x.estrelas))}`);
 }

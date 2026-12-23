@@ -25,11 +25,44 @@
       'A Operação Gota leva vacinas a lugares de difícil acesso na Amazônia Legal.',
       'As UBS fluviais funcionam 20 dias por mês, contando a viagem até as comunidades.',
       'A vacina contra a febre amarela gera proteção em 90% a 98% das pessoas.'
+    ],
+    3: [
+      'A vacina contra o HPV é de dose única para meninas e meninos de 9 a 14 anos.',
+      'Na maioria das vezes, o HPV não dá sintomas. Por isso ele é invisível nesta fase.',
+      'A vacina contra o HPV protege mais quando é aplicada antes do contato com o vírus.',
+      'Os tipos 16 e 18 do HPV causam cerca de 70% dos casos de câncer do colo do útero.',
+      'Febre, dor de cabeça forte e pescoço rígido podem ser meningite: procure atendimento na hora.',
+      'Meningites podem passar pela fala, pela tosse e pelo espirro, em contato próximo.',
+      'A vacina meningocócica ACWY é oferecida a adolescentes de 11 a 14 anos.',
+      'O Programa Saúde na Escola une os ministérios da Saúde e da Educação.',
+      'Em 2026, a vacinação nas escolas buscou alcançar 27 milhões de estudantes.'
+    ],
+    4: [
+      'O bloqueio vacinal do sarampo, com vacinação dos contatos, deve ser feito em até 72 horas.',
+      'Todo caso suspeito de sarampo deve ser notificado em até 24 horas.',
+      'Até 9 em cada 10 pessoas sem proteção adoecem após contato próximo com o sarampo.',
+      'O Brasil recebeu o certificado de eliminação do sarampo em 2016 e o perdeu em 2019.',
+      'O sarampo voltou a circular no Brasil em 2018, com a queda das coberturas vacinais.',
+      'Febre e manchas na pele, com tosse, coriza ou conjuntivite: pode ser sarampo.',
+      'O Brasil recuperou o certificado de eliminação do sarampo em novembro de 2024.',
+      'Casos suspeitos de sarampo devem ser investigados em até 48 horas.',
+      'Em 2026, os casos de sarampo no Brasil foram ligados à importação do vírus.'
+    ],
+    5: [
+      'O genoma do coronavírus do primeiro caso no Brasil foi sequenciado em 48 horas, em 2020.',
+      'Antes do registro, uma vacina passa por três fases de estudos com pessoas.',
+      'Na fase 1, poucos voluntários participam, e o foco é a segurança.',
+      'Na fase 3, milhares de participantes ajudam a confirmar a eficácia e a segurança.',
+      'A Anvisa avalia os resultados dos estudos antes de autorizar uma vacina.',
+      'Depois de aprovadas, as vacinas continuam monitoradas: é a farmacovigilância.',
+      'Pelo caminho clássico, desenvolver uma vacina leva de 10 a 15 anos.',
+      'As primeiras vacinas contra a covid-19 foram autorizadas no Brasil em 17 de janeiro de 2021.',
+      'Um estudo estimou 14,4 milhões de mortes por covid-19 evitadas pelas vacinas no primeiro ano.'
     ]
   };
 
   let J = R.novoJogo(), F = R.fase(J);
-  const usar = (j) => { J = j; F = R.fase(J); compra = foco = null; efeitos = []; ajustar(); };
+  const usar = (j) => { J = j; F = R.fase(J); compra = foco = null; efeitos = []; montarLoja(); ajustar(); };
   let compra = null, foco = null, vel = 1, pausado = false, aberto = true, somLigado = true, relogio = 0;
   let efeitos = [], tremor = 0, infoAtual = '', acoesAtual = '';
   const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -60,7 +93,7 @@
   let congelado = false; // o jogo espera enquanto um balão é lido no meio da onda
   const caixa = (sel) => () => document.querySelector(sel).getBoundingClientRect();
   const casa = (f) => () => { const [x, y] = f(), r = $('mapa').getBoundingClientRect(), b = $('mapa').clientLeft, l = $('mapa').clientWidth / R.COLS; return new DOMRect(r.left + b + x * l, r.top + b + y * l, l, l); };
-  const perto = () => { const p = F.ponto(J.dona.d); return J.inimigos.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) <= R.REGRAS.mutiraoAlcance).length; };
+  const perto = () => { const p = R.posDona(J); return J.inimigos.filter((e) => Math.hypot(e.x - p.x, e.y - p.y) <= R.REGRAS.mutiraoAlcance).length; };
   const melhorou = () => J.torres.some((t) => t.nivel > 0);
   // quando: hora de mostrar. feito: avança. desiste: não faz mais sentido. volta: a pessoa desfez o passo anterior.
   const PASSOS = [
@@ -71,7 +104,7 @@
     { txt: 'Cada inimigo vencido rende <b>doses</b>, a moeda do jogo. Use-as para construir e melhorar torres.', alvo: caixa('#placar div:nth-child(1)'), quando: () => !J.emOnda || J.fila.length + J.inimigos.length < 8 },
     { txt: 'Dona Dose ronda as ruas e está perto de um grupo. Aperte <b>Mutirão</b> para atingir todos dentro do círculo.', alvo: caixa('#mutirao'), quando: () => R.mutiraoPronto(J) && perto() >= 2, feito: () => J.mutirao > 0, desiste: () => !J.emOnda },
     { txt: 'Onda vencida! Entre as ondas, reforce a defesa. <b>Toque na sua torre.</b>', alvo: casa(() => [J.torres[0].x, J.torres[0].y]), quando: () => !J.emOnda, feito: () => foco, desiste: () => !J.torres.length },
-    { txt: 'Toque em <b>Melhorar</b> para aumentar o dano e o alcance.', alvo: caixa('[data-a=melhorar]'), feito: melhorou, desiste: () => !J.torres.length || (foco && J.doses < R.custoMelhoria(foco)), volta: () => !foco },
+    { txt: 'Toque em <b>Melhorar</b> para aumentar o dano e o alcance.', alvo: caixa('[data-a=melhorar]'), feito: melhorou, desiste: () => !J.torres.length || (foco && J.doses < R.custoMelhoria(J, foco)), volta: () => !foco },
     { txt: 'Esta é a <b>cobertura vacinal</b>. Ela sobe a cada onda vencida. A partir de 65%, as doenças chegam mais fracas. Abaixo de 45%, a pólio volta.', alvo: caixa('#cob') },
     { txt: 'Torres que guardam vacinas ocupam a <b>rede de frio</b>. Quando ela encher, construa uma UBS, que também produz doses.', alvo: caixa('#placar div:nth-child(3)') },
     { txt: 'Na onda 4 chegam os <b>boatos</b>, que calam as torres por alguns segundos. Tenha um <b>carro de som</b> até lá. Bom jogo!', alvo: caixa('[data-t=som]'), limpa: true, ok: 'Jogar' }
@@ -130,7 +163,7 @@
     if (tut !== null && PASSOS[tut].rota) for (let d = (relogio * 1.6) % 1.5; d < F.extensao; d += 1.5) { // setas da entrada até a escola
       const p = F.ponto(d); g.save(); g.translate(px(p.x), px(p.y)); g.rotate(Math.atan2(p.dy, p.dx)); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#ffc233'; g.beginPath(); g.moveTo(-4, -7); g.lineTo(4, 0); g.lineTo(-4, 7); g.stroke(); g.restore();
     }
-    const h = J.dona, ph = F.ponto(h.d);
+    const h = J.dona, ph = R.posDona(J);
     if (R.mutiraoPronto(J)) { // Área que o mutirão alcança, quando está pronto
       g.setLineDash([3, 6]); g.lineWidth = 2; g.strokeStyle = '#ffc233'; g.beginPath(); g.arc(px(ph.x), px(ph.y), R.REGRAS.mutiraoAlcance * T, 0, 7); g.stroke(); g.setLineDash([]);
     }
@@ -139,6 +172,9 @@
       const bx = px(J.barco.x), by = px(F.barco.y);
       g.beginPath(); g.arc(bx, by, F.barco.alcance * T, 0, 7); g.fillStyle = 'rgba(123,223,242,.13)'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
       D.barco(g, bx, by, relogio, J.barco.vira);
+    }
+    if (!J.emOnda && !J.fim && F.rotas[1]) for (const o of new Set(R.composicao(J).map((c) => c[4] || 0))) for (let k = 0; k < 3; k++) { // por onde a próxima onda entra
+      const p = F.rotas[o].ponto((relogio * 1.3 + k * .8) % 2.4 + .4); g.save(); g.translate(px(p.x), px(p.y)); g.rotate(Math.atan2(p.dy, p.dx)); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#ffc233'; g.beginPath(); g.moveTo(-4, -7); g.lineTo(4, 0); g.lineTo(-4, 7); g.stroke(); g.restore();
     }
     if (!J.emOnda && !J.fim && F.voos) for (const o of new Set(R.composicao(J).filter((c) => c[0] === 'febre').map((c) => c[4] || 0))) { // por onde os mosquitos virão
       const [x, y] = F.voos[o], [fx, fy] = F.caminho[F.caminho.length - 1];
@@ -161,7 +197,9 @@
     for (const e of J.inimigos) itens.push([e.y, () => {
       const x = px(e.x), y = px(e.y);
       if (e.marca > 0) { g.lineWidth = 2; g.strokeStyle = D.COR.lab; g.beginPath(); g.arc(x, y, 18, 0, 7); g.stroke(); }
-      D.inimigo(g, e.tipo, x, y, relogio, e.id, J.resistencia, e.dor > 0);
+      if (e.oculto) g.globalAlpha = .16 + .07 * Math.sin(relogio * 4 + e.id);
+      D.inimigo(g, e.tipo, x, y, relogio, e.id, e.tipo === 'novo' ? (J.pesquisa >= 100 ? 'vacina' : null) : J.resistencia, e.dor > 0); g.globalAlpha = 1;
+      if (e.parado > 0) { g.setLineDash([4, 3]); g.lineWidth = 2.5; g.strokeStyle = D.COR.bloqueio; g.beginPath(); g.arc(x, y, 17, 0, 7); g.stroke(); g.setLineDash([]); }
       if (e.vida < e.max) { g.fillStyle = D.TINTA; g.fillRect(x - 12, y - 22, 24, 5); g.fillStyle = e.lento > 0 ? '#7bdff2' : '#ffc233'; g.fillRect(x - 11, y - 21, 22 * Math.max(0, e.vida / e.max), 3); }
     }]);
     itens.push([ph.y + .01, () => D.dona(g, px(ph.x), px(ph.y), relogio, h.vira, h.andando)]);
@@ -200,6 +238,9 @@
       case 'pulso': novo(.4); break;
       case 'curado': novo(.6, { txt: '+' + ev.v, cor: '#ffc233' }); bip('curado', [660, 880], 'triangle', .035, .05); break;
       case 'doses': novo(.9, { txt: '+' + ev.v, cor: '#ffc233' }); break;
+      case 'revelou': novo(.8, { txt: 'Achou!', cor: '#ffb3da' }); bip('revelou', [880, 1175], 'sine', .04, .05); break;
+      case 'surto': novo(.9, { txt: 'Surto!', cor: '#ffb3b5' }); bip('surto', [240, 190], 'square', .025); break;
+      case 'vacina': faixa('A vacina ficou pronta!', 'Agora todas as torres têm efeito total contra o vírus novo. +5% de cobertura.', 6); bip('vacina', [523, 659, 784, 1047, 1319], 'triangle', .08, .1); break;
       case 'calou': novo(1, { txt: 'Boato!', cor: '#ffb3b5' }); bip('calou', [200, 150], 'square', .03); break;
       case 'escapou': tremor = .3; novo(1, { txt: ev.tipo === 'boato' ? '−4% cobertura' : '−' + R.INIMIGOS[ev.tipo].perda, cor: '#ffb3b5', y: ev.y - .6 }); bip('escapou', [220, 165, 110], 'square', .05); break;
       case 'mutirao': novo(.7); bip('mutirao', [523, 659, 784, 1047], 'triangle', .08); break;
@@ -216,19 +257,24 @@
 
   // ---------- Painel ----------
   const loja = $('loja');
-  loja.innerHTML = Object.entries(R.TORRES).map(([k, t]) => `<button data-t="${k}" aria-pressed="false"><canvas width="132" height="132"></canvas>${t.curto || t.nome}<b>${t.custo}</b></button>`).join('');
-  for (const b of loja.children) {
-    const c = b.querySelector('canvas').getContext('2d'); c.scale(3, 3); D.torre(c, b.dataset.t, 22, 25, 0, 0);
-    b.onclick = () => { const k = b.dataset.t; compra = compra === k ? null : k; foco = null; painel(); };
+  function montarLoja() {
+    loja.innerHTML = F.torres.map((k) => { const t = R.TORRES[k]; return `<button data-t="${k}" aria-pressed="false"><canvas width="132" height="132"></canvas>${t.curto || t.nome}<b>${t.custo}</b></button>`; }).join('');
+    loja.style.setProperty('--n', F.torres.length); loja.classList.toggle('seis', F.torres.length > 5);
+    for (const b of loja.children) {
+      const c = b.querySelector('canvas').getContext('2d'); c.scale(3, 3); D.torre(c, b.dataset.t, 22, 25, 0, 0);
+      b.onclick = () => { const k = b.dataset.t; compra = compra === k ? null : k; foco = null; painel(); };
+    }
+    $('pesquisa').hidden = !F.pesquisa;
   }
+  montarLoja();
 
-  const plural = { sarampo: 'sarampo', gripe: 'gripe', polio: 'pólio', boato: 'boatos', febre: 'febre amarela' };
+  const plural = { sarampo: 'sarampo', gripe: 'gripe', polio: 'pólio', boato: 'boatos', febre: 'febre amarela', hpv: 'HPV', meningite: 'meningite', importado: 'sarampo importado', novo: 'vírus novo' };
   function textoAcoes() {
     if (!foco) return '';
-    const t = foco, def = R.TORRES[t.tipo], c = R.custoMelhoria(t);
+    const t = foco, def = R.TORRES[t.tipo], c = R.custoMelhoria(J, t);
     return (c ? `<button data-a="melhorar" class="forte" ${J.doses < c ? 'disabled' : ''}>Melhorar<br>${c} doses</button>` : '<button disabled>Nível máximo</button>') +
       (def.frio ? `<button data-a="alternar">${t.desligada ? 'Ligar' : 'Desligar'}</button>` : '') +
-      `<button data-a="vender">Vender<br>+${R.valorVenda(t)} doses</button>`;
+      `<button data-a="vender">Vender<br>+${R.valorVenda(J, t)} doses</button>`;
   }
   function textoInfo() {
     if (foco) {
@@ -245,13 +291,14 @@
     const soma = {}; for (const [t, n] of R.composicao(J)) soma[t] = (soma[t] || 0) + n;
     const im = R.imunidade(J.cobertura);
     return `<div><b>Próxima onda:</b> ${Object.entries(soma).map(([t, n]) => `${n} ${plural[t]}`).join(', ')}. ` +
-      (R.haveraApagao(J) !== undefined ? '<b>Vai faltar energia:</b> reforce as margens do rio.' : R.reintroducao(J) ? '<b>Cobertura baixa: a pólio voltou.</b>' : im ? `Imunidade coletiva: doenças ${im * 100}% mais fracas.` : 'Com 65% de cobertura, as doenças enfraquecem.') + '</div>';
+      (R.haveraApagao(J) !== undefined ? '<b>Vai faltar energia:</b> reforce as margens do rio.' : F.pesquisa && J.pesquisa < 100 && !J.torres.some((t) => t.tipo === 'lab') ? '<b>Sem laboratório, não há vacina.</b>' : soma.hpv && !J.torres.some((t) => t.tipo === 'lab') ? '<b>O HPV é invisível:</b> construa um laboratório.' : R.reintroducao(J) ? '<b>Cobertura baixa: a pólio voltou.</b>' : im ? `Imunidade coletiva: doenças ${im * 100}% mais fracas.` : 'Com 65% de cobertura, as doenças enfraquecem.') + '</div>';
   }
   const podeChamar = () => tut === null || !!PASSOS[tut].onda;
   function painel() {
     R.atualizarFrio(J);
     $('doses').textContent = J.doses; $('criancas').textContent = J.criancas; $('criancas').parentNode.classList.toggle('alerta', J.criancas <= 6);
     $('frio').textContent = J.frio.uso + '/' + J.frio.cap; $('frio').parentNode.classList.toggle('alerta', J.apagao > 0); $('cobTxt').textContent = J.cobertura + '%';
+    if (F.pesquisa) { const v = Math.floor(J.pesquisa); $('pesquisa').firstElementChild.style.width = v + '%'; $('pTxt').textContent = v >= 100 ? 'Vacina pronta' : `Pesquisa da vacina: ${v}%`; }
     $('cob').firstElementChild.style.width = J.cobertura + '%';
     for (const b of loja.children) { b.setAttribute('aria-pressed', b.dataset.t === compra); b.classList.toggle('caro', J.doses < R.TORRES[b.dataset.t].custo); }
     const txt = textoInfo(); if (txt !== infoAtual) { infoAtual = txt; $('info').innerHTML = txt; }
@@ -303,6 +350,7 @@
   function capa(estrelas, id = J.fase) {
     const c = $('capa').getContext('2d'); c.setTransform(2, 0, 0, 2, 0, 0);
     if (id === 2) return capaRio(c, estrelas);
+    if (id > 2) return capaFase(c, estrelas, id);
     c.fillStyle = '#7bdff2'; c.beginPath(); c.roundRect(0, 0, 360, 190, 14); c.fill(); c.save(); c.clip();
     D.bola(c, 296, 44, 24, '#ffc233', 0);
     c.fillStyle = '#c79be8'; c.beginPath(); c.ellipse(80, 170, 150, 70, 0, 0, 7); c.fill(); c.fillStyle = '#a97bd0'; c.beginPath(); c.ellipse(300, 175, 140, 60, 0, 0, 7); c.fill();
@@ -317,6 +365,20 @@
       c.beginPath(); for (let k = 0; k < 10; k++) { const a = k * .628 - 1.571, r = k % 2 ? 10 : 22; c.lineTo(110 + i * 70 + Math.cos(a) * r, 34 + Math.sin(a) * r); } c.closePath();
       c.fillStyle = i < estrelas ? '#ffc233' : '#ffffff99'; c.fill(); c.lineWidth = 2; c.strokeStyle = D.TINTA; c.stroke();
     }
+  }
+  function capaFase(c, estrelas, id) {
+    const [ceu, longe, chao, faixaCor, sol] = { 3: ['#bfe9ff', '#8fd3a6', '#f3c9a0', '#e2725b', '#ffc233'], 4: ['#ffe2a8', '#c9a04a', '#d9c65f', '#c79a5b', '#ff8a3d'], 5: ['#3b2a66', '#5a4390', '#b9aed0', '#4a4260', '#fff1d6'] }[id];
+    c.fillStyle = ceu; c.beginPath(); c.roundRect(0, 0, 360, 190, 14); c.fill(); c.save(); c.clip();
+    D.bola(c, 304, 40, 22, sol, 0); c.fillStyle = longe; c.beginPath(); c.ellipse(90, 165, 170, 60, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(290, 170, 150, 50, 0, 0, 7); c.fill();
+    c.fillStyle = chao; c.fillRect(0, 138, 360, 60); c.fillStyle = faixaCor; c.fillRect(0, 158, 360, 34);
+    c.save(); c.scale(1.7, 1.7);
+    if (id === 3) { D.escola(c, 58, 69); D.arvore(c, 146, 68); D.torre(c, 'lab', 186, 68, 0, 0); }
+    if (id === 4) { D.ipe(c, 20, 68); D.posto(c, 58, 67); D.torre(c, 'bloqueio', 150, 67, 0, 0); D.ipe(c, 192, 68); }
+    if (id === 5) { [14, 44, 74, 138, 168, 198].forEach((x, i) => D.predio(c, x, 66, i)); }
+    c.restore();
+    const bichos = { 3: [['hpv', 200, 40], ['meningite', 250, 62], ['hpv', 140, 34], ['boato', 84, 34]], 4: [['importado', 62, 44], ['importado', 236, 40], ['sarampo', 100, 62], ['polio', 270, 66]], 5: [['novo', 70, 40], ['novo', 128, 28], ['novo', 226, 34], ['boato', 270, 60]] }[id];
+    if (estrelas === undefined) bichos.forEach(([t, x, y], i) => D.inimigo(c, t, x, y, i, i)); else medalhas(c, estrelas);
+    D.dona(c, 178, 132, 0, 1, false, 2.5); c.restore();
   }
   function capaRio(c, estrelas) {
     c.fillStyle = '#ffd9a0'; c.beginPath(); c.roundRect(0, 0, 360, 190, 14); c.fill(); c.save(); c.clip();
@@ -342,20 +404,31 @@
   const fases = (id) => { aberto = true; $('cartaz').hidden = true; window.Campanha.abrir(id || J.fase, emJogo()); };
   const abrir = () => jaViu() || window.Campanha.comecou() ? cartaz('Defesa do bairro', ABERTURA, 'Escolher fase', () => fases(), 'Ver tutorial', ensinar, undefined, 1)
     : cartaz('Defesa do bairro', ABERTURA, 'Aprender jogando', ensinar, 'Já sei jogar', () => iniciar(1), undefined, 1);
+  const DICAS = {
+    3: 'Um laboratório perto das primeiras curvas revela o HPV cedo. Guarde o mutirão para a meningite.',
+    4: 'Ponha o bloqueio vacinal onde as duas ruas se encontram e ataques em grupo ao lado dele.',
+    5: 'Construa o primeiro laboratório cedo e proteja-o dos boatos com um carro de som.'
+  };
+  const INTRO = {
+    2: '<b>Mosquitos</b> da febre amarela voam direto para a escola: a linha amarela mostra por onde. Em algumas ondas falta <b>energia</b>, e a rede de frio cai pela metade. A <b>UBS fluvial</b> navega pelo rio, vacina quem passa perto, garante as torres dentro do círculo dela e as deixa mais rápidas: espalhe torres pelas duas margens.',
+    3: 'O <b>HPV é invisível</b> e nenhuma torre o ataca até ser descoberto. O <b>laboratório</b> revela os que passam no alcance dele, e Dona Dose e o mutirão também. A <b>meningite</b> é rara, rápida e muito grave: cada uma que passa atinge seis crianças.',
+    4: 'Há <b>duas entradas</b>: as setas mostram por onde vem a próxima onda. O <b>sarampo importado</b> gera novos casos enquanto anda. A nova torre, <b>bloqueio vacinal</b>, para o grupo por alguns segundos e interrompe o surto.',
+    5: 'Contra o <b>vírus novo</b>, tudo tem metade do efeito até a vacina ficar pronta. Cada <b>laboratório</b> ligado acelera a pesquisa durante as ondas. Até lá, segure as duas entradas com bloqueios, e cuidado com os <b>boatos</b>.'
+  };
   function apresentar(id) { // o que muda em cada fase
-    if (id === 1) return iniciar(1);
     iniciar(id);
-    cartaz('Comunidade ribeirinha', '', 'Jogar', null, 'Voltar às fases', () => fases(id));
-    $('cTexto').innerHTML = '<b>Mosquitos</b> da febre amarela voam direto para a escola: a linha amarela mostra por onde. Em algumas ondas falta <b>energia</b>, e a rede de frio cai pela metade. A <b>UBS fluvial</b> navega pelo rio, vacina quem passa perto, garante as torres dentro do círculo dela e as deixa mais rápidas: espalhe torres pelas duas margens.';
+    if (id === 1) return;
+    cartaz(F.nome, '', 'Jogar', null, 'Voltar às fases', () => fases(id));
+    $('cTexto').innerHTML = INTRO[id];
   }
   function fim() {
     const n = R.estrelas(J), id = J.fase, prox = R.FASES[id + 1];
     if (J.fim === 'vitoria') {
       window.Campanha.registrar(id, n, J.cobertura);
       bip('fim', [523, 659, 784, 1047, 1319], 'triangle', .08, .13);
-      cartaz(n === 3 ? 'Comunidade imunizada!' : 'Escola protegida!', `Cobertura final de ${J.cobertura}% e ${J.criancas} de ${R.REGRAS.criancas} crianças protegidas. ` + (n === 3 ? 'Você passou da meta de 95%.' : `Alcance ${n === 2 ? 95 : 80}% de cobertura para ganhar mais uma estrela.`),
+      cartaz(id === 5 ? 'Brasil protegido!' : n === 3 ? 'Comunidade imunizada!' : 'Escola protegida!', (id === 5 ? 'Você completou a campanha. ' : '') + `Cobertura final de ${J.cobertura}% e ${J.criancas} de ${J.total} crianças protegidas. ` + (n === 3 ? 'Você passou da meta de 95%.' : `Alcance ${n === 2 ? 95 : 80}% de cobertura para ganhar mais uma estrela.`),
         prox ? 'Próxima fase' : 'Escolher fase', () => fases(prox ? id + 1 : id), 'Jogar de novo', recomecar, n);
-    } else cartaz('A escola fechou', `O surto venceu na onda ${J.onda + 1}. ` + (!J.torres.some((t) => t.tipo === 'som') && J.onda >= 3 ? 'Tente um carro de som: ele derruba boatos e protege as outras torres.' : id === 2 ? 'Mosquitos não seguem a passarela: ponha torres ao longo da linha amarela, perto da escola.' : 'Melhore as torres perto das curvas e guarde o mutirão para os grupos grandes.'), 'Tentar de novo', recomecar, 'Escolher fase', () => fases(), 0);
+    } else cartaz('A escola fechou', `O surto venceu na onda ${J.onda + 1}. ` + (id < 3 && !J.torres.some((t) => t.tipo === 'som') && J.onda >= 3 ? 'Tente um carro de som: ele derruba boatos e protege as outras torres.' : DICAS[id] ? DICAS[id] : id === 2 ? 'Mosquitos não seguem a passarela: ponha torres ao longo da linha amarela, perto da escola.' : 'Melhore as torres perto das curvas e guarde o mutirão para os grupos grandes.'), 'Tentar de novo', recomecar, 'Escolher fase', () => fases(), 0);
   }
   function menu() {
     if (aberto) return;

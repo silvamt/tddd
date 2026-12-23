@@ -21,7 +21,9 @@ Abra `index.html` no navegador. Não há instalação nem etapa de build.
 
 1. **Bairro:** sarampo, gripe, pólio e boatos.
 2. **Comunidade ribeirinha:** mosquitos da febre amarela voam em linha reta até a escola, a energia cai em algumas ondas e a UBS fluvial navega sozinha, vacinando quem passa perto e protegendo as torres ao redor.
-3. **Escola, Fronteira e Metrópole:** planejadas.
+3. **Escola:** o HPV anda invisível até ser descoberto por um laboratório, pela Dona Dose ou pelo mutirão. A meningite é rara e muito grave.
+4. **Fronteira:** duas entradas, sarampo importado que gera surtos e uma torre nova, o bloqueio vacinal.
+5. **Metrópole:** um vírus novo resiste a tudo até os laboratórios terminarem a pesquisa da vacina.
 
 Atalhos: `1` a `5` escolhem torres, `espaço` chama a onda, `M` faz o mutirão, `P` pausa e `Esc` cancela.
 
@@ -58,6 +60,27 @@ Fase ribeirinha:
 - Últimos casos urbanos em 1942: [Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/f/febre-amarela); Possas et al., 2018, [10.1590/0074-02760180278](https://doi.org/10.1590/0074-02760180278)
 - Vacina dez dias antes e proteção de 90% a 98%: [Febre amarela: guia para profissionais de saúde](https://bvsms.saude.gov.br/bvs/publicacoes/febre_amarela_guia_profissionais_saude.pdf)
 - Operação Gota: [Ministério da Saúde](https://www.gov.br/saude/pt-br/composicao/svsa/pni/operacao-gota/operacao-gota)
+
+Escola:
+
+- HPV, dose única e ausência de sintomas: [Ministério da Saúde, 2025](https://www.gov.br/saude/pt-br/assuntos/saude-com-ciencia/noticias/2025/marco/vacina-e-a-medida-mais-eficaz-de-prevencao-contra-o-hpv) e [campanha HPV](https://www.gov.br/saude/pt-br/campanhas-da-saude/vacinacao/hpv)
+- HPV 16 e 18 e vacinação antes do contato com o vírus: [INCA](https://www.gov.br/inca/pt-br/assuntos/gestor-e-profissional-de-saude/controle-do-cancer-do-colo-do-utero/acoes/prevencao); Henschke et al., 2025 (Cochrane), [10.1002/14651858.CD015363.pub2](https://doi.org/10.1002/14651858.CD015363.pub2)
+- Meningite, sintomas e transmissão: [Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/m/meningite)
+- Vacina ACWY de 11 a 14 anos e vacinação nas escolas: [Estratégia de vacinação na escola, 2026](https://bvsms.saude.gov.br/bvs/publicacoes/estrategia_vacinacao_escola_2026.pdf) e [Ministério da Saúde, 2026](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/abril/governo-do-brasil-intensifica-vacinacao-nas-escolas-publicas-e-busca-alcancar-27-milhoes-de-estudantes)
+
+Fronteira:
+
+- Notificação, investigação, bloqueio vacinal e sintomas do sarampo: [Nota Técnica Conjunta nº 124/2025](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/notas-tecnicas/2025/nota-tecnica-conjunta-no-124-2025-cgvdi-dpni-svsa-ms)
+- Contágio de até 9 em cada 10 suscetíveis: [Guia de Vigilância em Saúde, 6ª edição](https://prefeitura.sp.gov.br/documents/d/saude/guia-de-vigilancia-em-saude-vol-1-sarampo-1-pdf)
+- Certificação de eliminação e casos importados: [Situação epidemiológica](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/sarampo/situacao-epidemiologica) e [Ministério da Saúde, novembro de 2026](https://www.gov.br/saude/pt-br/assuntos/noticias/2026/novembro/transmissao-de-casos-importados-de-sarampo-e-encerrada-em-sao-paulo-apos-tres-meses-sem-novos-registros)
+
+Metrópole:
+
+- Sequenciamento em 48 horas: [Jornal da USP](https://jornal.usp.br/ciencias/ciencias-da-saude/tecnologia-que-sequenciou-coronavirus-em-48-horas-permitira-monitorar-epidemia-em-tempo-real/)
+- Fases dos estudos, avaliação e farmacovigilância: [Anvisa](https://www.gov.br/anvisa/pt-br/assuntos/noticias-anvisa/2020/andamento-da-analise-das-vacinas-na-anvisa) e [Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/c/covid-19/vacinas/pdfs/20210514_cgpclin_decit_sctie_ms_vacinas_em_desenvolvimento_contra_covid-19_v17-1.pdf)
+- Prazo clássico de 10 a 15 anos: [Bio-Manguinhos/Fiocruz](https://www.bio.fiocruz.br/index.php/br/vacinas-seguranca-e-eficacia-em-prol-da-populacao)
+- Autorização em 17/1/2021: [Faculdade de Medicina da USP](https://limhc.fm.usp.br/portal/lim-no-combate-a-covid-19/)
+- Mortes evitadas: Watson et al., 2022, [10.1016/S1473-3099(22)00320-6](https://doi.org/10.1016/S1473-3099%2822%2900320-6)
 
 O contorno do Brasil vem do Natural Earth (domínio público).
 
