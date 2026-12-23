@@ -7,8 +7,8 @@ Tower defense sobre vacinação, em português, para jogar no navegador (celular
 Abra `index.html` no navegador. Não há instalação nem etapa de build.
 
 - Escolha uma torre e toque num terreno claro para construir. Toque numa torre para melhorar, desligar ou vender.
-- Toque na rua para mover Dona Dose, que vacina quem estiver por perto.
-- **Mutirão** atinge e atrasa os inimigos em volta da Dona Dose e reativa as torres caladas por perto. O círculo tracejado mostra o alcance.
+- Dona Dose ronda as ruas sozinha e vacina quem estiver por perto.
+- **Mutirão** atinge e atrasa os inimigos em volta da Dona Dose e reativa as torres caladas por perto. O círculo tracejado mostra o alcance: espere ela chegar perto de um grupo.
 - Cada onda vencida aumenta a cobertura vacinal. A partir de 65%, 80% e 90%, as doenças chegam 10%, 20% e 30% mais fracas. Abaixo de 45%, a pólio volta.
 - Cada torre que usa refrigeração ocupa uma vaga da rede de frio. UBS ampliam a rede.
 - A gripe muda a cada onda e passa a resistir à torre que mais a atingiu.

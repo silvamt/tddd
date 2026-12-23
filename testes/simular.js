@@ -15,7 +15,7 @@ const ESTRATEGIAS = {
 const alcancados = (j) => j.inimigos.filter((e) => Math.hypot(e.x - j.dona.x, e.y - j.dona.y) <= (R.REGRAS.mutiraoAlcance || 99)).length;
 
 function jogar(compras, heroina, comMutirao) {
-  const j = R.novoJogo(), fila = compras.slice(), hist = [];
+  const j = R.novoJogo(), fila = compras.slice();
   const comprar = () => {
     while (fila.length) {
       const [a, x, y] = fila[0];
@@ -35,16 +35,17 @@ function jogar(compras, heroina, comMutirao) {
       R.passo(j, 1 / 30);
       if (n++ % 15 === 0) comprar();
       if (comMutirao && alcancados(j) >= 5) R.mutirao(j);
-      if (heroina) { const f = j.inimigos.reduce((m, e) => Math.max(m, e.d), 0); if (f > 11) j.dona.alvo = Math.min(R.EXTENSAO - 2, f + 0.5); }
+      if (!heroina) j.dona.espera = 9;
       if (n > 30 * 400) throw new Error('onda sem fim');
       j.eventos.length = 0;
     }
-    hist.push(`${j.criancas}/${j.cobertura}`);
   }
-  return { fim: j.fim, onda: j.onda, estrelas: R.estrelas(j), doses: j.doses, hist };
+  return { fim: j.fim, onda: j.onda, estrelas: R.estrelas(j), doses: j.doses };
 }
 
+// Dona Dose anda ao acaso, então cada estratégia joga várias partidas.
+const N = 60, media = (v) => (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1);
 for (const [nome, c] of Object.entries(ESTRATEGIAS)) for (const [rotulo, h, m] of [['', false, false], [' + Dona Dose', true, false], [' + Dona Dose e mutirão', true, true]]) {
-  const r = jogar(c, h, m);
-  console.log(`${nome}${rotulo}: ${r.fim} (ondas ${r.onda}, estrelas ${r.estrelas}, sobra ${r.doses})\n   crianças/cobertura: ${r.hist.join(' ')}`);
+  const r = Array.from({ length: N }, () => jogar(c, h, m));
+  console.log(`${nome}${rotulo}: vence ${Math.round(100 * r.filter((x) => x.fim === 'vitoria').length / N)}%, ondas ${media(r.map((x) => x.onda))}, estrelas ${media(r.map((x) => x.estrelas))}`);
 }

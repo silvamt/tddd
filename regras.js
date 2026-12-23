@@ -200,7 +200,7 @@
   function mutirao(j) {
     if (!mutiraoPronto(j)) return false;
     j.mutirao = REGRAS.mutiraoEspera;
-    // Só age em volta da Dona Dose: a posição dela decide o resultado.
+    // Só age em volta da Dona Dose: o momento de chamar decide o resultado.
     const c = ponto(j.dona.d), r = REGRAS.mutiraoAlcance;
     for (const e of j.inimigos) if (e.y >= -0.5 && dist(e, c) <= r) { ferir(j, e, 30 + 8 * j.onda, 'mutirao'); atrasar(e, 0.55, 3); }
     for (const t of j.torres) if (dist(t, c) <= r) t.calada = 0;
@@ -208,22 +208,27 @@
     return true;
   }
 
-  function moverDona(j, x, y) {
-    const d = NA_RUA[x + ',' + y];
-    if (d === undefined) return false;
-    j.dona.alvo = Math.max(1, d);
-    return true;
+  // Dona Dose ronda o bairro sozinha: anda até um ponto sorteado da rua, para um pouco e segue.
+  function rondar(j, dt) {
+    const h = j.dona, falta = h.alvo - h.d;
+    h.andando = Math.abs(falta) > 0.01;
+    if (h.andando) h.d += Math.sign(falta) * Math.min(Math.abs(falta), 2.2 * dt);
+    else if ((h.pausa = (h.pausa || 0) - dt) <= 0) {
+      const passeio = (3 + Math.random() * 7) * (Math.random() < 0.5 ? -1 : 1);
+      const fora = h.d + passeio < 2 || h.d + passeio > EXTENSAO - 1;
+      h.alvo = Math.max(2, Math.min(EXTENSAO - 1, h.d + (fora ? -passeio : passeio)));
+      h.pausa = 0.4 + Math.random() * 1.2;
+    }
+    const p = ponto(h.d); h.x = p.x; h.y = p.y;
+    if (h.andando && p.dx) h.vira = p.dx * Math.sign(falta);
   }
 
   function passo(j, dt) {
     if (j.fim) return;
     j.tempo += dt;
 
-    // Dona Dose anda pela rua e vacina quem estiver perto.
-    const h = j.dona, falta = h.alvo - h.d;
-    if (Math.abs(falta) > 0.01) h.d += Math.sign(falta) * Math.min(Math.abs(falta), 3.2 * dt);
-    const ph = ponto(h.d); h.x = ph.x; h.y = ph.y; h.andando = Math.abs(falta) > 0.01;
-    if (h.andando && ph.dx) h.vira = ph.dx * Math.sign(falta);
+    const h = j.dona;
+    rondar(j, dt);
     h.espera -= dt;
 
     if (!j.emOnda) return;
@@ -318,7 +323,7 @@
   const api = {
     COLS, LINS, CAMINHO, ENFEITES, NA_RUA, TORRES, INIMIGOS, ONDAS, REGRAS, EXTENSAO, ponto, novoJogo,
     imunidade, reintroducao, composicao, atualizarFrio, capacidadeFrio, podeConstruir, construir, custoMelhoria,
-    melhorar, valorVenda, vender, alternar, iniciarOnda, mutirao, mutiraoPronto, moverDona, passo, estrelas, converter
+    melhorar, valorVenda, vender, alternar, iniciarOnda, mutirao, mutiraoPronto, passo, estrelas, converter
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Regras = api;
 })(typeof window !== 'undefined' ? window : globalThis);

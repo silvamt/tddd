@@ -72,7 +72,6 @@
     if (R.mutiraoPronto(J)) { // Área que o mutirão alcança, quando está pronto
       g.setLineDash([3, 6]); g.lineWidth = 2; g.strokeStyle = '#ffc233'; g.beginPath(); g.arc(px(ph.x), px(ph.y), R.REGRAS.mutiraoAlcance * T, 0, 7); g.stroke(); g.setLineDash([]);
     }
-    if (Math.abs(h.alvo - h.d) > .05) { const a = R.ponto(h.alvo); g.lineWidth = 2.5; g.strokeStyle = '#ffc233'; g.beginPath(); g.ellipse(px(a.x), px(a.y) + 8, 11, 5, 0, 0, 7); g.stroke(); }
 
     // Quem está mais embaixo na tela aparece na frente.
     const itens = [];
@@ -165,7 +164,7 @@
       return `<div><b>${t.nome}.</b> ${t.texto} ${J.doses < t.custo ? `<b>Faltam ${t.custo - J.doses} doses.</b>` : t.frio && J.frio.uso >= J.frio.cap ? '<b>A rede de frio está cheia: construa uma UBS antes.</b>' : 'Toque num terreno claro.'}</div>`;
     }
     if (J.fim) return '';
-    if (J.emOnda) return `<div><b>Onda ${J.onda + 1} de ${R.ONDAS.length}.</b> Restam ${J.fila.length + J.inimigos.length} inimigos. Toque na rua para mover Dona Dose.</div>`;
+    if (J.emOnda) return `<div><b>Onda ${J.onda + 1} de ${R.ONDAS.length}.</b> Restam ${J.fila.length + J.inimigos.length} inimigos. Use o mutirão quando Dona Dose estiver perto de um grupo.</div>`;
     const soma = {}; for (const [t, n] of R.composicao(J)) soma[t] = (soma[t] || 0) + n;
     const im = R.imunidade(J.cobertura);
     return `<div><b>Próxima onda:</b> ${Object.entries(soma).map(([t, n]) => `${n} ${plural[t]}`).join(', ')}. ` +
@@ -203,8 +202,7 @@
     else if (compra && R.podeConstruir(J, x, y)) {
       if (R.construir(J, compra, x, y)) { bip('construir', [330, 494]); compra = null; if (!J.emOnda) guardar(); }
       else bip('nao', [160], 'square', .04);
-    } else if (R.moverDona(J, x, y)) foco = null;
-    else { foco = null; compra = null; }
+    } else { foco = null; compra = null; }
     painel();
   });
 
