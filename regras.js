@@ -285,7 +285,7 @@
     if (quem.espera > 0) return;
     const alvo = j.inimigos.filter((e) => e.vida > 0 && e.y >= -0.5 && dist(e, pos) <= alcance).sort((a, b) => b.d - a.d)[0];
     if (!alvo) return;
-    ferir(j, alvo, 11 + 3 * j.onda, 'dona'); quem.espera = 0.7;
+    ferir(j, alvo, 6 + 1.5 * j.onda, 'dona'); quem.espera = 0.7;
     j.eventos.push({ e: 'tiro', de: { x: pos.x, y: pos.y }, para: { x: alvo.x, y: alvo.y }, tipo });
   }
 
