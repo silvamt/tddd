@@ -30,4 +30,17 @@ A partida é salva no navegador entre as ondas.
 | `index.html` | Página e estilos |
 | `testes/simular.js` | Partidas automáticas para calibrar a dificuldade: `node testes/simular.js` |
 
+## Fontes dos fatos sobre vacinação
+
+Os fatos exibidos entre as ondas foram conferidos em 23/12/2026.
+
+- Sarampo (meta de 95% e transmissão antes do exantema): [Guia de Vigilância em Saúde, Ministério da Saúde](https://www.gov.br/saude/pt-br/assuntos/saude-de-a-a-z/s/sarampo/arquivos/guia-de-vigilancia-em-saude.pdf); Colburn, 2025, [10.1016/j.mcna.2024.12.002](https://doi.org/10.1016/j.mcna.2024.12.002)
+- Criação do PNI: [PNI 50 anos, Ministério da Saúde](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/svsa/vacinacao-imunizacao-pni/programa-nacional-de-imunizacoes-50-anos.pdf); Domingues et al., 2020, [10.1590/0102-311X00222919](https://doi.org/10.1590/0102-311X00222919)
+- Atualização da vacina da gripe: [Nota Técnica nº 3/2026, Ministério da Saúde](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/notas-tecnicas/2026/nota-tecnica-no-3-2026-cggi-dpni-svsa-ms.pdf); Presa et al., 2025, [10.1183/16000617.0144-2024](https://doi.org/10.1183/16000617.0144-2024)
+- Conversa com as famílias: Kaufman et al., 2018 (Cochrane), [10.1002/14651858.CD010038.pub3](https://doi.org/10.1002/14651858.CD010038.pub3)
+- Último caso de pólio por vírus selvagem: [Biblioteca do Ministério da Saúde](https://bibliosus.saude.gov.br/vamos-manter-a-regiao-das-americas-livre-da-poliomielite-24-10-dia-mundial-da-poliomielite-2026/); Sousa et al., 2017, [10.1080/21645515.2016.1236164](https://doi.org/10.1080/21645515.2016.1236164)
+- Esquema só com a vacina injetável: [Ministério da Saúde, 2026](https://www.gov.br/saude/pt-br/assuntos/saude-com-ciencia/noticias/2026/abril/vacina-inativada-poliomielite-vip-nao-causa-paralisia)
+- Conservação entre 2 °C e 8 °C: [Manual de Rede de Frio do PNI, 2025](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/guias-e-manuais/2025/rede-de-frio-pni.pdf)
+- Erradicação da varíola: [Biblioteca Virtual em Saúde, Ministério da Saúde](https://bvsms.saude.gov.br/cinco-vacinas-que-transformaram-a-historia-da-infectologia-e-salvaram-milhoes-de-vidas/)
+
 As regras são uma simplificação para fins de jogo, não um modelo epidemiológico.

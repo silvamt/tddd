@@ -7,11 +7,11 @@
     'A meta de cobertura contra o sarampo é de 95%, porque ele é muito contagioso.',
     'O Programa Nacional de Imunizações foi criado em 1973.',
     'A vacina da gripe é atualizada todo ano porque o vírus muda.',
-    'Boato se combate com informação clara e conversa perto de casa.',
-    'O último caso de pólio no Brasil foi registrado em 1989.',
+    'Conversar pessoalmente com as famílias pode ajudar a aumentar a vacinação infantil.',
+    'O último caso de pólio por vírus selvagem no Brasil foi em 1989.',
     'A maioria das vacinas da rotina é guardada entre 2 °C e 8 °C.',
     'Uma pessoa com sarampo pode transmitir o vírus antes de as manchas aparecerem.',
-    'Desde novembro de 2024, o Brasil usa só a vacina injetável contra a pólio.',
+    'Desde novembro de 2024, a vacinação de rotina contra a pólio no Brasil é só com a injetável.',
     'A varíola foi declarada erradicada em 1980, graças à vacinação.'
   ];
 
